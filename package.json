@@ -1,0 +1,17 @@
+{
+  "name": "puntosalud",
+  "version": "1.1.0",
+  "private": true,
+  "description": "PuntoSalud · Guía y carpeta de salud de AMBA y Provincia de Buenos Aires",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/input.css -o ./assets/tailwind.css --minify",
+    "watch:css": "tailwindcss -i ./src/input.css -o ./assets/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  },
+  "browserslist": [
+    "defaults",
+    "Safari >= 12"
+  ]
+}

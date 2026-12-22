@@ -1,0 +1,2976 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="PuntoSalud: guía y carpeta de salud para AMBA y Provincia de Buenos Aires. Buscá hospitales, UPA 24hs, CAPS y centros privados por zona y cobertura.">
+  <meta name="theme-color" content="#047857">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PuntoSalud">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+  <title>PuntoSalud · Guía y Carpeta de Salud AMBA y PBA</title>
+  <script>
+    // Aplica el tema (claro/oscuro/sistema) antes de pintar para evitar parpadeo
+    (function () {
+      var m = 'system';
+      try { var raw = localStorage.getItem('ps_theme'); if (raw) m = JSON.parse(raw); } catch (e) { m = 'system'; }
+      var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (m === 'dark' || (m === 'system' && sysDark)) document.documentElement.classList.add('dark');
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/tailwind.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: 'Inter', sans-serif; background-color: #0f172a; }
+    html { -webkit-text-size-adjust: 100%; }
+
+    /* ---- Modo 60+ (Letra Grande) ---- */
+    html.senior-mode { font-size: 18px; }
+    html.senior-mode .text-\[10px\], html.senior-mode .text-\[11px\] { font-size: .82rem !important; line-height: 1.3rem !important; }
+    html.senior-mode .text-xs { font-size: .95rem !important; line-height: 1.4rem !important; }
+    html.senior-mode button, html.senior-mode input, html.senior-mode select, html.senior-mode textarea { min-height: 44px; }
+
+    /* ---- Scrollbars ---- */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* ---- Marco tipo teléfono en escritorio ---- */
+    .app-frame { max-width: 440px; height: 100vh; height: 100dvh; max-height: 900px; }
+    @media (min-width: 640px) {
+      body { padding: 0; }
+      .app-frame {
+        border-radius: 2.5rem;
+        box-shadow: 0 25px 50px -12px rgba(0,0,0,.5), 0 0 0 12px #1e293b;
+        margin: 20px auto;
+        /* Se adapta a laptops/pantallas bajas: nunca supera el alto disponible */
+        height: min(880px, calc(100dvh - 40px));
+        max-height: calc(100dvh - 40px);
+      }
+    }
+    /* Instalada como app (standalone): ocupa toda la pantalla, sin marco decorativo */
+    @media (display-mode: standalone) {
+      body { padding: 0; }
+      .app-frame { border-radius: 0; box-shadow: none; margin: 0; max-width: none; height: 100dvh; max-height: none; }
+    }
+
+    /* ---- Área de scroll (iOS: inercia y sin rebote del fondo) ---- */
+    #mainViewport { -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
+
+    /* ---- Safe area (iPhone con notch / barra de gestos) ---- */
+    .app-frame > header { padding-top: 1rem; padding-top: calc(1rem + env(safe-area-inset-top, 0px)); }
+    .app-frame > nav { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .modal .modal-sheet { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+    /* ---- Modales (hoja inferior) ---- */
+    .modal { opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+    .modal.is-open { opacity: 1; pointer-events: auto; }
+    .modal .modal-sheet { transform: translateY(24px); transition: transform .3s cubic-bezier(.22,1,.36,1); }
+    .modal.is-open .modal-sheet { transform: translateY(0); }
+
+    /* ---- Toast ---- */
+    #toast-container { transition: opacity .2s ease; }
+    .toast-item { animation: toastIn .25s cubic-bezier(.22,1,.36,1); }
+    @keyframes toastIn { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform: translateY(0); } }
+
+    /* ---- Realce de tarjetas interactivas (solo con puntero fino) ---- */
+    .lift { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+    @media (hover: hover) and (pointer: fine) {
+      .lift:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -10px rgba(15,23,42,.28); }
+    }
+
+    /* ---- Navegación inferior: indicador de pestaña activa ---- */
+    .nav-btn { position: relative; }
+    .nav-btn i { transition: transform .2s ease; }
+    .nav-btn::before {
+      content: ''; position: absolute; top: 3px; left: 50%; width: 26px; height: 3px;
+      border-radius: 9999px; background: currentColor; opacity: 0;
+      transform: translateX(-50%) scaleX(.4);
+      transition: opacity .2s ease, transform .25s cubic-bezier(.22,1,.36,1);
+    }
+    .nav-btn.nav-active::before { opacity: 1; transform: translateX(-50%) scaleX(1); }
+    .nav-btn.nav-active i { transform: translateY(-1px); }
+
+    :focus-visible { outline: 2px solid #059669; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+    }
+
+    /* ---- Impresión del carnet ---- */
+    @media print {
+      body.print-carnet { background: #fff; }
+      body.print-carnet header, body.print-carnet nav, body.print-carnet #toast-container, body.print-carnet .modal { display: none !important; }
+      body.print-carnet .app-frame { box-shadow: none !important; max-height: none !important; height: auto !important; margin: 0 !important; border-radius: 0 !important; }
+      body.print-carnet main > section:not(#tab-perfil) { display: none !important; }
+      body.print-carnet #tab-perfil > *:not(#carnetCard) { display: none !important; }
+    }
+
+    /* ---- Modo oscuro (.dark en <html>) ---- */
+    html.dark { color-scheme: dark; }
+    html.dark body { background-color: #020617; }
+    html.dark .app-frame { background-color: #0f172a; }
+
+    /* Superficies */
+    html.dark .bg-white { background-color: #1e293b; }
+    html.dark .bg-white\/95 { background-color: rgba(15,23,42,.92); }
+    html.dark .bg-white\/70 { background-color: rgba(30,41,59,.7); }
+    html.dark .bg-slate-50 { background-color: #0f172a; }
+    html.dark .bg-slate-100 { background-color: #334155; }
+    html.dark .bg-slate-100\/80 { background-color: rgba(51,65,85,.8); }
+    html.dark .bg-slate-800 { background-color: #334155; }
+    html.dark .bg-slate-900 { background-color: #0b1220; }
+    html.dark .bg-slate-900\/50 { background-color: rgba(2,6,23,.65); }
+    html.dark .bg-slate-900\/60 { background-color: rgba(2,6,23,.8); }
+
+    /* Bordes */
+    html.dark .border-slate-100 { border-color: #1e293b; }
+    html.dark .border-slate-200 { border-color: #334155; }
+    html.dark .border-slate-200\/80 { border-color: rgba(51,65,85,.8); }
+    html.dark .border-slate-300 { border-color: #475569; }
+    html.dark .border-slate-900 { border-color: #0b1220; }
+
+    /* Textos */
+    html.dark .text-slate-900 { color: #f1f5f9; }
+    html.dark .text-slate-800 { color: #e2e8f0; }
+    html.dark .text-slate-700 { color: #cbd5e1; }
+    html.dark .text-slate-600 { color: #cbd5e1; }
+    html.dark .text-slate-500 { color: #94a3b8; }
+    html.dark .text-slate-300 { color: #94a3b8; }
+
+    /* Estados hover / focus */
+    html.dark .hover\:bg-slate-50:hover { background-color: #334155; }
+    html.dark .hover\:bg-slate-100:hover { background-color: #334155; }
+    html.dark .hover\:bg-slate-200:hover { background-color: #475569; }
+    html.dark .hover\:bg-slate-900:hover { background-color: #475569; }
+    html.dark .hover\:text-slate-600:hover { color: #e2e8f0; }
+    html.dark .focus\:bg-white:focus { background-color: #1e293b; }
+    html.dark .placeholder-slate-400::placeholder { color: #64748b; }
+
+    /* Acentos: brand (verde) */
+    html.dark .bg-brand-50 { background-color: rgba(16,185,129,.14); }
+    html.dark .border-brand-200 { border-color: rgba(16,185,129,.4); }
+    html.dark .border-brand-600 { border-color: #10b981; }
+    html.dark .text-brand-600 { color: #34d399; }
+    html.dark .text-brand-700, html.dark .text-brand-800 { color: #6ee7b7; }
+    html.dark .hover\:bg-brand-50:hover { background-color: rgba(16,185,129,.22); }
+    html.dark .hover\:text-brand-600:hover, html.dark .hover\:text-brand-700:hover { color: #6ee7b7; }
+    html.dark .hover\:text-brand-800:hover { color: #a7f3d0; }
+    html.dark .hover\:border-brand-300:hover { border-color: rgba(16,185,129,.55); }
+    html.dark .hover\:border-brand-500:hover { border-color: #34d399; }
+
+    /* Acentos: rose / red */
+    html.dark .bg-rose-50, html.dark .bg-red-50 { background-color: rgba(244,63,94,.14); }
+    html.dark .bg-rose-100 { background-color: rgba(244,63,94,.22); }
+    html.dark .border-rose-200, html.dark .border-red-200 { border-color: rgba(244,63,94,.4); }
+    html.dark .text-rose-600, html.dark .text-red-600 { color: #fb7185; }
+    html.dark .text-rose-700, html.dark .text-rose-800, html.dark .text-red-700, html.dark .text-red-800 { color: #fda4af; }
+    html.dark .text-rose-900 { color: #fecdd3; }
+    html.dark .text-rose-500 { color: #fb7185; }
+    html.dark .hover\:bg-rose-100:hover, html.dark .hover\:bg-red-100:hover { background-color: rgba(244,63,94,.3); }
+    html.dark .hover\:text-rose-500:hover { color: #fb7185; }
+    html.dark .hover\:text-rose-700:hover { color: #fda4af; }
+    html.dark .hover\:border-rose-300:hover { border-color: rgba(244,63,94,.55); }
+
+    /* Acentos: amber / yellow */
+    html.dark .bg-amber-50 { background-color: rgba(245,158,11,.14); }
+    html.dark .bg-amber-100, html.dark .bg-yellow-100 { background-color: rgba(245,158,11,.22); }
+    html.dark .bg-amber-200\/70 { background-color: rgba(245,158,11,.28); }
+    html.dark .bg-amber-200\/80 { background-color: rgba(245,158,11,.32); }
+    html.dark .border-amber-200 { border-color: rgba(245,158,11,.4); }
+    html.dark .text-amber-500, html.dark .text-amber-600 { color: #fbbf24; }
+    html.dark .text-amber-700, html.dark .text-amber-800, html.dark .text-yellow-800 { color: #fcd34d; }
+    html.dark .text-amber-900, html.dark .text-amber-950 { color: #fde68a; }
+    html.dark .hover\:bg-amber-100:hover { background-color: rgba(245,158,11,.3); }
+
+    /* Acentos: emerald */
+    html.dark .bg-emerald-50, html.dark .bg-emerald-400\/30 { background-color: rgba(16,185,129,.16); }
+    html.dark .bg-emerald-100 { background-color: rgba(16,185,129,.22); }
+    html.dark .border-emerald-200, html.dark .border-emerald-300\/30 { border-color: rgba(16,185,129,.4); }
+    html.dark .text-emerald-700, html.dark .text-emerald-800 { color: #6ee7b7; }
+    html.dark .text-emerald-900 { color: #a7f3d0; }
+    html.dark .hover\:bg-emerald-100:hover { background-color: rgba(16,185,129,.3); }
+
+    /* Acentos: sky */
+    html.dark .bg-sky-50 { background-color: rgba(14,165,233,.14); }
+    html.dark .bg-sky-100 { background-color: rgba(14,165,233,.22); }
+    html.dark .border-sky-200 { border-color: rgba(14,165,233,.4); }
+    html.dark .text-sky-600 { color: #38bdf8; }
+    html.dark .text-sky-700, html.dark .text-sky-800 { color: #7dd3fc; }
+    html.dark .hover\:bg-sky-100:hover { background-color: rgba(14,165,233,.3); }
+    html.dark .hover\:border-sky-300:hover { border-color: rgba(14,165,233,.55); }
+
+    /* Acentos: violet */
+    html.dark .bg-violet-50 { background-color: rgba(139,92,246,.14); }
+    html.dark .bg-violet-100 { background-color: rgba(139,92,246,.22); }
+    html.dark .border-violet-200 { border-color: rgba(139,92,246,.4); }
+    html.dark .text-violet-600 { color: #a78bfa; }
+    html.dark .text-violet-700, html.dark .text-violet-800 { color: #c4b5fd; }
+    html.dark .hover\:bg-violet-100:hover { background-color: rgba(139,92,246,.3); }
+    html.dark .hover\:border-violet-300:hover { border-color: rgba(139,92,246,.55); }
+
+    /* Acentos: orange */
+    html.dark .bg-orange-50 { background-color: rgba(249,115,22,.14); }
+    html.dark .bg-orange-100 { background-color: rgba(249,115,22,.22); }
+    html.dark .border-orange-200 { border-color: rgba(249,115,22,.4); }
+    html.dark .text-orange-600 { color: #fb923c; }
+    html.dark .text-orange-700, html.dark .text-orange-800 { color: #fdba74; }
+    html.dark .hover\:bg-orange-100:hover { background-color: rgba(249,115,22,.3); }
+
+    /* Acentos: teal (Obra Social) */
+    html.dark .bg-teal-50 { background-color: rgba(20,184,166,.14); }
+    html.dark .bg-teal-100 { background-color: rgba(20,184,166,.22); }
+    html.dark .border-teal-200 { border-color: rgba(20,184,166,.4); }
+    html.dark .text-teal-600 { color: #2dd4bf; }
+    html.dark .text-teal-700, html.dark .text-teal-800 { color: #5eead4; }
+    html.dark .hover\:bg-teal-100:hover { background-color: rgba(20,184,166,.3); }
+
+    /* Acentos: indigo (Farmacias de turno) */
+    html.dark .bg-indigo-50 { background-color: rgba(99,102,241,.14); }
+    html.dark .bg-indigo-100 { background-color: rgba(99,102,241,.22); }
+    html.dark .border-indigo-200 { border-color: rgba(99,102,241,.4); }
+    html.dark .text-indigo-500, html.dark .text-indigo-600 { color: #818cf8; }
+    html.dark .text-indigo-700, html.dark .text-indigo-900 { color: #a5b4fc; }
+    html.dark .hover\:bg-indigo-100:hover { background-color: rgba(99,102,241,.3); }
+    html.dark .hover\:border-indigo-300:hover { border-color: rgba(99,102,241,.55); }
+  </style>
+</head>
+<body class="flex items-center justify-center min-h-screen text-slate-800 antialiased selection:bg-brand-500 selection:text-white">
+  <noscript>
+    <div style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,Arial,sans-serif;padding:24px;text-align:center;">
+      <div>
+        <div style="font-size:44px;line-height:1;margin-bottom:14px;">&#9888;&#65039;</div>
+        <h1 style="font-size:20px;font-weight:700;margin:0 0 8px;">PuntoSalud necesita JavaScript</h1>
+        <p style="font-size:14px;color:#94a3b8;margin:0 auto;max-width:340px;">Activá JavaScript en tu navegador para ver el directorio de centros de salud, las guardias 24hs y tu carpeta de salud.</p>
+      </div>
+    </div>
+  </noscript>
+
+  <div class="app-frame w-full bg-slate-50 flex flex-col relative overflow-hidden">
+
+    <!-- ==================== BARRA SUPERIOR ==================== -->
+    <header class="bg-gradient-to-r from-brand-700 via-brand-600 to-medical-teal text-white px-4 pt-4 pb-3 shadow-md z-20 flex-shrink-0">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <div class="flex items-center space-x-2 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-white/15 backdrop-blur-md flex items-center justify-center shadow-inner border border-white/20">
+            <i class="fa-solid fa-heart-pulse text-emerald-300 text-lg"></i>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold tracking-tight leading-none flex items-center gap-1.5">
+              PuntoSalud
+              <span class="text-[10px] bg-emerald-400/30 text-emerald-100 px-1.5 py-0.5 rounded-full font-semibold border border-emerald-300/30">AMBA</span>
+            </h1>
+            <p class="text-xs text-emerald-100/90 font-medium">CABA y Provincia de Buenos Aires</p>
+          </div>
+        </div>
+        <div class="flex items-center space-x-1.5 flex-shrink-0">
+          <button onclick="openEmergencyModal()" class="bg-rose-500 hover:bg-rose-600 text-white text-xs px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 transition active:scale-95 border border-white/20" title="Emergencias y números útiles" aria-label="Emergencias">
+            <i class="fa-solid fa-truck-medical text-xs"></i> SOS
+          </button>
+          <button onclick="toggleSeniorMode()" id="headerSeniorBtn" aria-pressed="false" aria-label="Activar o desactivar letra grande (60+)" class="bg-white/15 hover:bg-white/25 text-white text-xs px-2 py-1.5 rounded-lg font-bold transition active:scale-95 border border-white/20" title="Activar o desactivar Letra Grande (60+)"> A+ </button>
+          <button onclick="openAddModal()" aria-label="Cargar un centro" class="bg-white/20 hover:bg-white/30 text-white text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1 font-medium transition active:scale-95 border border-white/20">
+            <i class="fa-solid fa-plus text-xs"></i> <span class="hidden min-[380px]:inline">Cargar</span>
+          </button>
+          <button onclick="goToNotifications()" class="relative p-2 text-white/90 hover:text-white transition active:scale-95" aria-label="Notificaciones" title="Notificaciones">
+            <i class="fa-regular fa-bell text-lg"></i>
+            <span id="notifDot" class="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-brand-700"></span>
+          </button>
+        </div>
+      </div>
+      <div class="flex items-center justify-between text-xs text-emerald-100 bg-black/10 rounded-lg px-2.5 py-1">
+        <span class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="headerActiveCount">Centros activos en AMBA y PBA</span>
+        </span>
+        <button onclick="switchTab('guardias')" class="text-emerald-200 hover:text-white font-medium underline"> Guardias 24hs </button>
+      </div>
+    </header>
+
+    <!-- ==================== CONTENIDO DESPLAZABLE ==================== -->
+    <main id="mainViewport" class="flex-1 overflow-y-auto relative bg-slate-50 pb-24 no-scrollbar">
+
+      <!-- PESTAÑA 0: INICIO -->
+      <section id="tab-inicio" class="p-3 space-y-3">
+        <div class="bg-gradient-to-br from-brand-700 via-brand-600 to-medical-teal text-white rounded-2xl p-4 shadow-md relative overflow-hidden">
+          <i class="fa-solid fa-heart-pulse absolute -right-4 -bottom-4 text-8xl text-white/10"></i>
+          <p id="homeGreeting" class="text-[11px] text-emerald-100 font-semibold">Hola 👋</p>
+          <h2 class="text-xl font-bold mt-0.5 leading-tight">¿Cómo podemos ayudarte hoy?</h2>
+          <p class="text-xs text-emerald-100/95 mt-1">Guardias, salitas, hospitales y laboratorios de AMBA y Provincia de Buenos Aires.</p>
+          <div class="flex gap-2 mt-3">
+            <button onclick="switchTab('buscar')" class="flex-1 bg-white text-brand-700 font-semibold text-xs py-2.5 rounded-xl shadow-sm active:scale-95 transition"><i class="fa-solid fa-magnifying-glass"></i> Buscar centros</button>
+            <button onclick="openEmergencyModal()" class="bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs px-3 py-2.5 rounded-xl shadow-sm active:scale-95 transition"><i class="fa-solid fa-truck-medical"></i> Emergencias</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-2.5">
+          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-phone-volume text-rose-500"></i> Números de emergencia
+          </h3>
+          <div id="emergencyQuick" class="grid grid-cols-3 gap-2"></div>
+          <p class="text-[10px] text-slate-400"><i class="fa-solid fa-circle-info"></i> Tocá un número para llamar. Sin costo y disponibles las 24hs.</p>
+        </div>
+
+        <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider px-1 flex items-center gap-1.5">
+          <i class="fa-solid fa-bolt text-brand-600"></i> Accesos rápidos
+        </h3>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="switchTab('guardias')" class="lift bg-white rounded-2xl p-3 shadow-sm border border-slate-200 text-left hover:border-rose-300 active:scale-[.98]">
+            <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-1.5"><i class="fa-solid fa-truck-medical"></i></div>
+            <p class="text-xs font-bold text-slate-800">Guardias 24hs</p>
+            <p class="text-[10px] text-slate-400">Urgencias y emergencias</p>
+          </button>
+          <button onclick="switchTab('carpeta')" class="lift bg-white rounded-2xl p-3 shadow-sm border border-slate-200 text-left hover:border-brand-300 active:scale-[.98]">
+            <div class="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center mb-1.5"><i class="fa-solid fa-folder-open"></i></div>
+            <p class="text-xs font-bold text-slate-800">Mi carpeta</p>
+            <p class="text-[10px] text-slate-400">Trámites y vencimientos</p>
+          </button>
+          <button onclick="quickTypeFilter('LABORATORIO')" class="lift bg-white rounded-2xl p-3 shadow-sm border border-slate-200 text-left hover:border-violet-300 active:scale-[.98]">
+            <div class="w-9 h-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center mb-1.5"><i class="fa-solid fa-flask-vial"></i></div>
+            <p class="text-xs font-bold text-slate-800">Laboratorios</p>
+            <p class="text-[10px] text-slate-400">Análisis y extracciones</p>
+          </button>
+          <button onclick="quickTypeFilter('PRIVADO')" class="lift bg-white rounded-2xl p-3 shadow-sm border border-slate-200 text-left hover:border-sky-300 active:scale-[.98]">
+            <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mb-1.5"><i class="fa-solid fa-user-doctor"></i></div>
+            <p class="text-xs font-bold text-slate-800">Privados</p>
+            <p class="text-[10px] text-slate-400">Consultorios y prepagas</p>
+          </button>
+          <button onclick="openPharmacyModal()" class="lift bg-white rounded-2xl p-3 shadow-sm border border-slate-200 text-left hover:border-indigo-300 active:scale-[.98] col-span-2">
+            <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-1.5"><i class="fa-solid fa-prescription-bottle-medical"></i></div>
+            <p class="text-xs font-bold text-slate-800">Farmacias de turno</p>
+            <p class="text-[10px] text-slate-400">Abiertas hoy por zona · turnos que rotan de 8:30 a 8:30</p>
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-2">
+          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-comments text-brand-600"></i> Últimos reportes de la comunidad
+          </h3>
+          <div id="homeReports" class="space-y-2"></div>
+        </div>
+
+        <footer class="text-center text-[10px] text-slate-400 px-4 pt-1 pb-2 space-y-1.5">
+          <p class="font-semibold text-slate-500">PuntoSalud · v1.1 · Demo local</p>
+          <p>Información orientativa con fuentes oficiales. Confirmá siempre con el centro antes de ir.</p>
+          <button onclick="openAboutModal()" class="text-brand-700 font-semibold underline"><i class="fa-solid fa-circle-info"></i> Acerca de y fuentes</button>
+        </footer>
+      </section>
+
+      <!-- PESTAÑA 1: BUSCAR Y DIRECTORIO -->
+      <section id="tab-buscar" class="p-3 space-y-3">
+        <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-200/80 space-y-2.5">
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+            <input type="text" id="searchInput" oninput="onSearchInput()" placeholder="Buscar partido (Varela, Lanús, Quilmes...), hospital o especialidad..." aria-label="Buscar centros de salud" class="w-full pl-9 pr-8 py-2 bg-slate-100/80 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+            <button onclick="clearSearch()" id="clearSearchBtn" class="hidden absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 text-xs" aria-label="Limpiar búsqueda">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <!-- Accesos rápidos por zona -->
+          <div id="quick-zones" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <span class="text-[10px] font-bold text-slate-400 self-center mr-0.5">Zonas:</span>
+            <button type="button" onclick="quickZoneFilter('Florencio Varela')" class="text-[11px] bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-800 px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap transition">F. Varela</button>
+            <button type="button" onclick="quickZoneFilter('CABA')" class="text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold px-2 py-0.5 rounded-md border border-emerald-200 whitespace-nowrap transition">CABA</button>
+            <button type="button" onclick="quickZoneFilter('Berazategui')" class="text-[11px] bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-800 px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap transition">Berazategui</button>
+            <button type="button" onclick="quickZoneFilter('Quilmes')" class="text-[11px] bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-800 px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap transition">Quilmes</button>
+            <button type="button" onclick="quickZoneFilter('La Plata')" class="text-[11px] bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-800 px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap transition">La Plata</button>
+            <button type="button" onclick="quickZoneFilter('Avellaneda')" class="text-[11px] bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-800 px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap transition">Avellaneda</button>
+            <button type="button" onclick="quickZoneFilter('Lanús')" class="text-[11px] bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-800 px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap transition">Lanús</button>
+            <button type="button" onclick="quickZoneFilter('Lomas de Zamora')" class="text-[11px] bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-800 px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap transition">Lomas de Zamora</button>
+            <button type="button" onclick="quickZoneFilter('Morón')" class="text-[11px] bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-800 px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap transition">Morón</button>
+          </div>
+          <div class="space-y-2">
+            <div>
+              <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">Obra Social / Cobertura:</span>
+              <div id="coverageChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+            </div>
+            <div>
+              <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">Tipo de Establecimiento:</span>
+              <div id="typeChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="smartTriageBanner" class="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex gap-3 items-start shadow-sm">
+          <div class="p-2 bg-amber-500 text-white rounded-xl text-sm flex-shrink-0">
+            <i class="fa-solid fa-lightbulb"></i>
+          </div>
+          <div class="text-xs text-amber-900 space-y-1">
+            <p class="font-bold text-amber-950 flex items-center justify-between gap-2">
+              <span>¿Tenés una consulta leve?</span>
+              <span class="text-[10px] bg-amber-200/80 px-1.5 py-0.5 rounded text-amber-900 whitespace-nowrap">Consejo Útil</span>
+            </p>
+            <p class="leading-relaxed">
+              Para fiebre leve, tos, controles o recetas, preferí las <strong>salitas y CAPS</strong> (demora baja y muchas veces sin turno). Reservá las <strong>guardias</strong> de hospitales para urgencias reales.
+            </p>
+          </div>
+        </div>
+
+        <button id="locateBtn" onclick="locateMe()" class="w-full flex items-center justify-center gap-2 bg-medical-accent hover:brightness-95 text-white font-semibold text-xs py-2.5 rounded-xl shadow-sm active:scale-[.99] transition">
+          <i class="fa-solid fa-location-crosshairs"></i> <span id="locateBtnLabel">Cerca de mí: ordenar por distancia</span>
+        </button>
+
+        <div class="flex items-center justify-between gap-2 px-1 text-xs text-slate-500 font-medium">
+          <span id="resultsCount">Cargando centros de salud...</span>
+          <label class="flex items-center gap-1 text-[11px] text-slate-500 cursor-pointer">
+            <i class="fa-solid fa-arrow-down-wide-short text-brand-600"></i>
+            <select id="sortSelect" onchange="setSort(this.value)" aria-label="Ordenar resultados" class="bg-transparent font-semibold text-slate-600 focus:outline-none cursor-pointer">
+              <option value="guardia">Guardia 24hs primero</option>
+              <option value="cerca">Cerca de mí (distancia)</option>
+              <option value="nombre">Nombre (A-Z)</option>
+              <option value="zona">Zona (A-Z)</option>
+            </select>
+          </label>
+        </div>
+        <div id="centersList" class="space-y-3"></div>
+        <p class="text-center text-[10px] text-slate-400 px-4 pb-2">
+          <i class="fa-solid fa-circle-info"></i> Información orientativa con fuentes oficiales (Ministerio de Salud PBA, GCBA, municipios y sitios de cada centro). Confirmá dirección, teléfono y horarios antes de ir.
+        </p>
+      </section>
+
+      <!-- PESTAÑA 2: GUARDIAS Y SECTOR PÚBLICO -->
+      <section id="tab-guardias" class="p-3 space-y-3 hidden">
+        <div class="bg-gradient-to-r from-rose-600 to-rose-700 text-white rounded-2xl p-4 shadow-md space-y-2">
+          <div class="flex justify-between items-start">
+            <div>
+              <span class="bg-white/20 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Atención de Urgencias</span>
+              <h2 class="text-lg font-bold mt-1">Guardias y Red Pública PBA</h2>
+            </div>
+            <i class="fa-solid fa-truck-medical text-2xl text-rose-200"></i>
+          </div>
+          <p class="text-xs text-rose-100 leading-relaxed">
+            Guía de atención sin costo en Hospitales Zonales, UPA 24hs y Centros de Atención Primaria (CAPS).
+          </p>
+          <a href="tel:107" class="mt-1 inline-flex items-center gap-2 bg-white text-rose-700 font-bold text-xs px-3 py-2 rounded-xl shadow-sm active:scale-95 transition">
+            <i class="fa-solid fa-phone-volume"></i> Llamar al 107 · SAME / Emergencias
+          </a>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-3">
+          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-list-check text-brand-600"></i> ¿A dónde me conviene ir hoy?
+          </h3>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button onclick="filterByUrgency('grave')" class="text-left bg-rose-50 border border-rose-200 rounded-xl p-2.5 hover:bg-rose-100 transition">
+              <span class="font-bold text-rose-800 block text-xs">🚨 Urgencia o Trauma</span>
+              <p class="text-[11px] text-rose-700 mt-1">Accidentes, dolor agudo de pecho, quebraduras.</p>
+              <span class="inline-block mt-2 font-bold text-rose-900 underline text-[11px]">➡️ Hospitales / UPA 24hs</span>
+            </button>
+            <button onclick="filterByUrgency('leve')" class="text-left bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 hover:bg-emerald-100 transition">
+              <span class="font-bold text-emerald-800 block text-xs">🩺 Consulta Barrial</span>
+              <p class="text-[11px] text-emerald-700 mt-1">Fiebre, recetas, malestar, controles, placas.</p>
+              <span class="inline-block mt-2 font-bold text-emerald-900 underline text-[11px]">➡️ Ver Salitas / CAPS</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tarjeta destacada: guardia principal -->
+        <div id="featuredGuardia" class="bg-white rounded-2xl p-4 shadow-sm border-2 border-rose-200 space-y-3"></div>
+
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider px-1">Centros barriales y UPA 24hs</h3>
+          <div id="barrioList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 3: MI CARPETA -->
+      <section id="tab-carpeta" class="p-3 space-y-3 hidden">
+        <div class="bg-gradient-to-r from-brand-700 to-medical-teal text-white rounded-2xl p-4 shadow-md">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-bold flex items-center gap-2"><i class="fa-solid fa-folder-open"></i> Mi Carpeta de Salud</h2>
+              <p class="text-xs text-emerald-100 mt-0.5">Tus centros guardados, trámites y vencimientos.</p>
+            </div>
+            <button onclick="openAddDocModal()" class="bg-white/20 hover:bg-white/30 text-white text-xs px-3 py-2 rounded-xl font-medium border border-white/20 active:scale-95 transition whitespace-nowrap">
+              <i class="fa-solid fa-plus"></i> Trámite
+            </button>
+          </div>
+        </div>
+
+        <div id="carpetaAlerts"></div>
+
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5 mb-2.5">
+            <i class="fa-solid fa-bookmark text-brand-600"></i> Centros guardados
+          </h3>
+          <div id="favList" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5 mb-2.5">
+            <i class="fa-solid fa-file-medical text-medical-accent"></i> Mis trámites y órdenes
+          </h3>
+          <div id="docsList" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 4: PERFIL Y CARNET -->
+      <section id="tab-perfil" class="p-3 space-y-3 hidden">
+        <div id="carnetCard"></div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-user-pen text-brand-600"></i> Mis datos
+          </h3>
+          <form id="profileForm" onsubmit="saveProfile(event)" class="space-y-2.5">
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-500">Nombre y apellido</span>
+              <input name="name" type="text" class="mt-1 w-full px-3 py-2 bg-slate-100/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+            </label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="block">
+                <span class="text-[11px] font-semibold text-slate-500">DNI</span>
+                <input name="dni" type="text" inputmode="numeric" class="mt-1 w-full px-3 py-2 bg-slate-100/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+              </label>
+              <label class="block">
+                <span class="text-[11px] font-semibold text-slate-500">Grupo sanguíneo</span>
+                <input name="blood" type="text" class="mt-1 w-full px-3 py-2 bg-slate-100/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="block">
+                <span class="text-[11px] font-semibold text-slate-500">Cobertura</span>
+                <input name="coverage" type="text" class="mt-1 w-full px-3 py-2 bg-slate-100/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+              </label>
+              <label class="block">
+                <span class="text-[11px] font-semibold text-slate-500">N° de afiliado</span>
+                <input name="affiliate" type="text" class="mt-1 w-full px-3 py-2 bg-slate-100/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+              </label>
+            </div>
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-500">Contacto de emergencia</span>
+              <input name="emergency" type="text" placeholder="Nombre y teléfono" class="mt-1 w-full px-3 py-2 bg-slate-100/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+            </label>
+            <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm py-2.5 rounded-xl transition active:scale-[.99]">
+              <i class="fa-solid fa-floppy-disk"></i> Guardar datos
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-2.5">
+          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-sliders text-slate-500"></i> Accesibilidad
+          </h3>
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <span class="text-sm text-slate-700"><i class="fa-solid fa-text-height text-brand-600 mr-1"></i> Letra grande (60+)</span>
+            <input type="checkbox" id="seniorToggle" onchange="toggleSeniorMode()" class="w-11 h-6 accent-brand-600">
+          </label>
+          <p class="text-[11px] text-slate-400">Aumenta el tamaño del texto y de los botones en toda la app.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-2.5">
+          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-gear text-slate-500"></i> Datos y app
+          </h3>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="printCarnet()" class="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs py-2.5 rounded-xl transition active:scale-[.98]">
+              <i class="fa-solid fa-print text-brand-600"></i> Imprimir carnet
+            </button>
+            <button onclick="shareApp()" class="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs py-2.5 rounded-xl transition active:scale-[.98]">
+              <i class="fa-solid fa-share-nodes text-brand-600"></i> Compartir app
+            </button>
+            <button onclick="exportData()" class="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs py-2.5 rounded-xl transition active:scale-[.98]">
+              <i class="fa-solid fa-file-export text-brand-600"></i> Exportar datos
+            </button>
+            <button onclick="document.getElementById('importFile').click()" class="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs py-2.5 rounded-xl transition active:scale-[.98]">
+              <i class="fa-solid fa-file-import text-brand-600"></i> Importar datos
+            </button>
+          </div>
+          <input type="file" id="importFile" accept="application/json,.json" class="hidden" onchange="handleImport(event)">
+          <button onclick="openAboutModal()" class="w-full flex items-center justify-center gap-2 text-brand-700 hover:bg-brand-50 font-medium text-xs py-2 rounded-xl transition">
+            <i class="fa-solid fa-circle-info"></i> Acerca de PuntoSalud y fuentes
+          </button>
+          <button id="installBtn" onclick="installApp()" class="hidden w-full items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs py-2.5 rounded-xl transition active:scale-[.99]">
+            <i class="fa-solid fa-download"></i> Instalar la app en el dispositivo
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-2.5">
+          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-circle-half-stroke text-slate-500"></i> Apariencia
+          </h3>
+          <div class="grid grid-cols-3 gap-2" role="group" aria-label="Tema de la interfaz">
+            <button type="button" onclick="setTheme('light')" data-theme-opt="light" aria-pressed="false" class="theme-opt flex items-center justify-center gap-1.5 text-xs font-medium py-2.5 rounded-xl border transition">
+              <i class="fa-solid fa-sun"></i> Claro
+            </button>
+            <button type="button" onclick="setTheme('dark')" data-theme-opt="dark" aria-pressed="false" class="theme-opt flex items-center justify-center gap-1.5 text-xs font-medium py-2.5 rounded-xl border transition">
+              <i class="fa-solid fa-moon"></i> Oscuro
+            </button>
+            <button type="button" onclick="setTheme('system')" data-theme-opt="system" aria-pressed="false" class="theme-opt flex items-center justify-center gap-1.5 text-xs font-medium py-2.5 rounded-xl border transition">
+              <i class="fa-solid fa-circle-half-stroke"></i> Auto
+            </button>
+          </div>
+        </div>
+
+        <button onclick="resetAllData()" class="w-full text-rose-600 hover:text-rose-700 text-xs font-medium py-2 transition">
+          <i class="fa-solid fa-trash-can"></i> Borrar mis datos guardados
+        </button>
+        <p class="text-center text-[10px] text-slate-400 pb-2">PuntoSalud · v1.1 · Demo local · Información orientativa</p>
+      </section>
+    </main>
+
+    <!-- ==================== NAVEGACIÓN INFERIOR ==================== -->
+    <nav class="absolute bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 grid grid-cols-5 z-30" aria-label="Navegación principal">
+      <button onclick="switchTab('inicio')" data-nav="inicio" class="nav-btn nav-active flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold text-brand-700 transition">
+        <i class="fa-solid fa-house text-base"></i><span>Inicio</span>
+      </button>
+      <button onclick="switchTab('buscar')" data-nav="buscar" class="nav-btn flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold text-slate-400 hover:text-slate-600 transition">
+        <i class="fa-solid fa-magnifying-glass text-base"></i><span>Buscar</span>
+      </button>
+      <button onclick="switchTab('guardias')" data-nav="guardias" class="nav-btn flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold text-slate-400 hover:text-slate-600 transition">
+        <i class="fa-solid fa-truck-medical text-base"></i><span>Guardias</span>
+      </button>
+      <button onclick="switchTab('carpeta')" data-nav="carpeta" class="nav-btn relative flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold text-slate-400 hover:text-slate-600 transition">
+        <i class="fa-solid fa-folder-open text-base"></i><span>Carpeta</span>
+        <span id="navCarpetaBadge" class="hidden absolute top-1.5 right-1/4 translate-x-3 w-2 h-2 bg-rose-500 rounded-full"></span>
+      </button>
+      <button onclick="switchTab('perfil')" data-nav="perfil" class="nav-btn flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold text-slate-400 hover:text-slate-600 transition">
+        <i class="fa-solid fa-id-card text-base"></i><span>Perfil</span>
+      </button>
+    </nav>
+
+    <!-- ==================== TOASTS ==================== -->
+    <div id="toast-container" class="absolute bottom-24 inset-x-0 z-50 flex flex-col items-center gap-2 px-4 pointer-events-none"></div>
+
+    <!-- ==================== MODAL: FICHA DE CENTRO ==================== -->
+    <div id="modal-center" class="modal absolute inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="modalCenterTitle">
+      <div class="modal-backdrop absolute inset-0 bg-slate-900/50 backdrop-blur-sm" data-close></div>
+      <div class="modal-sheet absolute inset-x-0 bottom-0 top-12 bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden">
+        <div id="modalCenterBody" class="overflow-y-auto no-scrollbar"></div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: CARGAR CENTRO ==================== -->
+    <div id="modal-add" class="modal absolute inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="modalAddTitle">
+      <div class="modal-backdrop absolute inset-0 bg-slate-900/50 backdrop-blur-sm" data-close></div>
+      <div class="modal-sheet absolute inset-x-0 bottom-0 top-12 bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 flex-shrink-0">
+          <h2 id="modalAddTitle" class="font-bold text-slate-900">Cargar un centro de salud</h2>
+          <button onclick="closeModal('modal-add')" class="text-slate-400 hover:text-slate-600 p-1" aria-label="Cerrar"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <form id="addCenterForm" onsubmit="saveNewCenter(event)" class="overflow-y-auto no-scrollbar p-4 space-y-3">
+          <p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg p-2">
+            Cargá un centro o salita que conozcas. Queda guardado en este dispositivo (demo local).
+          </p>
+          <label class="block">
+            <span class="text-[11px] font-semibold text-slate-500">Nombre del centro *</span>
+            <input name="name" required type="text" placeholder="Ej: CAPS Barrio Nuevo" class="mt-1 w-full px-3 py-2 bg-slate-100/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+          </label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-500">Zona / Partido *</span>
+              <input name="zone" required type="text" placeholder="Florencio Varela" class="mt-1 w-full px-3 py-2 bg-slate-100/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+            </label>
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-500">Tipo</span>
+              <select name="type" class="mt-1 w-full px-3 py-2 bg-slate-100/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+                <option value="CAPS">CAPS / Salita</option>
+                <option value="HOSPITAL">Hospital Público</option>
+                <option value="UPA">UPA 24hs</option>
+                <option value="PRIVADO">Privado / Consultorio</option>
+                <option value="LABORATORIO">Laboratorio</option>
+                <option value="OBRA SOCIAL">Obra Social / Trámites</option>
+              </select>
+            </label>
+          </div>
+          <label class="block">
+            <span class="text-[11px] font-semibold text-slate-500">Dirección</span>
+            <input name="address" type="text" placeholder="Calle y número" class="mt-1 w-full px-3 py-2 bg-slate-100/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+          </label>
+          <label class="block">
+            <span class="text-[11px] font-semibold text-slate-500">Teléfono</span>
+            <input name="phone" type="text" placeholder="011-0000-0000" class="mt-1 w-full px-3 py-2 bg-slate-100/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+          </label>
+          <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm py-3 rounded-xl transition active:scale-[.99]">
+            <i class="fa-solid fa-plus"></i> Guardar centro
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: REPORTAR ESTADO ==================== -->
+    <div id="modal-report" class="modal absolute inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="modalReportTitle">
+      <div class="modal-backdrop absolute inset-0 bg-slate-900/50 backdrop-blur-sm" data-close></div>
+      <div class="modal-sheet absolute inset-x-0 bottom-0 top-1/2 bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 flex-shrink-0">
+          <h2 id="modalReportTitle" class="font-bold text-slate-900">Reportar estado de guardia</h2>
+          <button onclick="closeModal('modal-report')" class="text-slate-400 hover:text-slate-600 p-1" aria-label="Cerrar"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <form id="reportForm" onsubmit="saveReport(event)" class="overflow-y-auto no-scrollbar p-4 space-y-3">
+          <input type="hidden" name="centerId">
+          <p id="reportCenterName" class="text-xs text-slate-500"></p>
+          <label class="block">
+            <span class="text-[11px] font-semibold text-slate-500">Tiempo de espera aproximado</span>
+            <select name="wait" class="mt-1 w-full px-3 py-2 bg-slate-100/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+              <option>Menos de 30 min</option>
+              <option>30 min a 1 hora</option>
+              <option>1 a 2 horas</option>
+              <option>2 a 4 horas</option>
+              <option>Más de 4 horas</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="text-[11px] font-semibold text-slate-500">Comentario (opcional)</span>
+            <textarea name="text" rows="3" placeholder="Ej: Mucha gente, pero avanza. Hay 2 médicos en guardia." class="mt-1 w-full px-3 py-2 bg-slate-100/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition resize-none"></textarea>
+          </label>
+          <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm py-3 rounded-xl transition active:scale-[.99]">
+            <i class="fa-solid fa-paper-plane"></i> Enviar reporte
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: AGREGAR TRÁMITE ==================== -->
+    <div id="modal-doc" class="modal absolute inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="modalDocTitle">
+      <div class="modal-backdrop absolute inset-0 bg-slate-900/50 backdrop-blur-sm" data-close></div>
+      <div class="modal-sheet absolute inset-x-0 bottom-0 top-1/2 bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 flex-shrink-0">
+          <h2 id="modalDocTitle" class="font-bold text-slate-900">Agregar trámite u orden</h2>
+          <button onclick="closeModal('modal-doc')" class="text-slate-400 hover:text-slate-600 p-1" aria-label="Cerrar"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <form id="docForm" onsubmit="saveDoc(event)" class="overflow-y-auto no-scrollbar p-4 space-y-3">
+          <label class="block">
+            <span class="text-[11px] font-semibold text-slate-500">Título *</span>
+            <input name="title" required type="text" placeholder="Ej: Orden de laboratorio" class="mt-1 w-full px-3 py-2 bg-slate-100/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+          </label>
+          <label class="block">
+            <span class="text-[11px] font-semibold text-slate-500">Detalle</span>
+            <input name="detail" type="text" placeholder="Ej: Hospital Mi Pueblo · Hemograma" class="mt-1 w-full px-3 py-2 bg-slate-100/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+          </label>
+          <label class="block">
+            <span class="text-[11px] font-semibold text-slate-500">Vence el (opcional)</span>
+            <input name="due" type="date" class="mt-1 w-full px-3 py-2 bg-slate-100/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+          </label>
+          <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm py-3 rounded-xl transition active:scale-[.99]">
+            <i class="fa-solid fa-plus"></i> Guardar trámite
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: EMERGENCIAS ==================== -->
+    <div id="modal-emergency" class="modal absolute inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="modalEmergencyTitle">
+      <div class="modal-backdrop absolute inset-0 bg-slate-900/50 backdrop-blur-sm" data-close></div>
+      <div class="modal-sheet absolute inset-x-0 bottom-0 top-1/3 bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 flex-shrink-0">
+          <h2 id="modalEmergencyTitle" class="font-bold text-slate-900"><i class="fa-solid fa-truck-medical text-rose-600"></i> Emergencias y números útiles</h2>
+          <button onclick="closeModal('modal-emergency')" class="text-slate-400 hover:text-slate-600 p-1" aria-label="Cerrar"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <div class="overflow-y-auto no-scrollbar p-4 space-y-2">
+          <div id="emergencyList" class="space-y-2"></div>
+          <p class="text-[10px] text-slate-400 pt-1"><i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Ante una emergencia real, llamá primero. No esperes al traslado por tus propios medios si hay riesgo de vida.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: FARMACIAS DE TURNO ==================== -->
+    <div id="modal-pharmacy" class="modal absolute inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="modalPharmacyTitle">
+      <div class="modal-backdrop absolute inset-0 bg-slate-900/50 backdrop-blur-sm" data-close></div>
+      <div class="modal-sheet absolute inset-x-0 bottom-0 top-10 bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 flex-shrink-0">
+          <h2 id="modalPharmacyTitle" class="font-bold text-slate-900"><i class="fa-solid fa-prescription-bottle-medical text-indigo-600"></i> Farmacias de turno</h2>
+          <button onclick="closeModal('modal-pharmacy')" class="text-slate-400 hover:text-slate-600 p-1" aria-label="Cerrar"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <div class="overflow-y-auto no-scrollbar p-4 space-y-3 text-xs text-slate-600 leading-relaxed">
+          <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-indigo-900">
+            <p class="font-bold"><i class="fa-solid fa-clock"></i> Los turnos rotan de 8:30 a 8:30 hs</p>
+            <p class="mt-1">En CABA y en cada partido, la farmacia de guardia cambia todos los días. Elegí tu zona para ver el listado oficial de hoy.</p>
+          </div>
+          <div id="pharmacyList" class="space-y-2"></div>
+          <button onclick="openPharmacyNear()" class="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs py-2.5 rounded-xl transition active:scale-[.99]">
+            <i class="fa-solid fa-location-crosshairs"></i> Buscar farmacia cerca de mí
+          </button>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <p class="font-bold text-slate-800 mb-1"><i class="fa-solid fa-circle-info text-indigo-600"></i> ¿No ves tu partido?</p>
+            <p>En la Provincia, cada Colegio de Farmacéuticos publica los turnos de su zona. Podés llamar al Colegio de la Provincia de Buenos Aires al <a href="tel:08103334133" class="font-bold text-indigo-700 underline">0810-333-4133</a> o buscar "farmacia de turno" + tu partido.</p>
+          </div>
+          <p class="text-[10px] text-slate-400"><i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Los listados los publica cada jurisdicción y pueden variar. Confirmá por teléfono antes de ir.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: ACERCA DE ==================== -->
+    <div id="modal-about" class="modal absolute inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="modalAboutTitle">
+      <div class="modal-backdrop absolute inset-0 bg-slate-900/50 backdrop-blur-sm" data-close></div>
+      <div class="modal-sheet absolute inset-x-0 bottom-0 top-8 bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 flex-shrink-0">
+          <h2 id="modalAboutTitle" class="font-bold text-slate-900"><i class="fa-solid fa-circle-info text-brand-600"></i> Acerca de PuntoSalud</h2>
+          <button onclick="closeModal('modal-about')" class="text-slate-400 hover:text-slate-600 p-1" aria-label="Cerrar"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <div class="overflow-y-auto no-scrollbar p-4 space-y-3.5 text-xs text-slate-600 leading-relaxed">
+          <div class="bg-brand-50 border border-brand-200 rounded-xl p-3">
+            <p class="font-bold text-brand-800 text-sm">Guía y carpeta de salud para AMBA y PBA</p>
+            <p class="mt-1">Buscá guardias, hospitales, UPA 24hs, CAPS, centros privados y laboratorios, guardá tus centros favoritos y llevá tus trámites y vencimientos en un solo lugar.</p>
+          </div>
+          <div>
+            <h4 class="font-bold text-slate-800 uppercase tracking-wider text-[11px] mb-1.5">Cómo usar la app</h4>
+            <ul class="space-y-1.5">
+              <li class="flex gap-2"><i class="fa-solid fa-magnifying-glass text-brand-600 mt-0.5"></i><span><strong>Buscar:</strong> filtrá por zona, cobertura y tipo de centro. Usá el botón de ubicación para ver "Cómo llegar".</span></li>
+              <li class="flex gap-2"><i class="fa-solid fa-location-crosshairs text-brand-600 mt-0.5"></i><span><strong>Cerca de mí:</strong> tocá ese botón para compartir tu ubicación y ordenar los centros por distancia, con la distancia en cada tarjeta. No se envía a ningún servidor.</span></li>
+              <li class="flex gap-2"><i class="fa-solid fa-bookmark text-brand-600 mt-0.5"></i><span><strong>Guardar:</strong> tocá el marcador en un centro para tenerlo en Mi Carpeta.</span></li>
+              <li class="flex gap-2"><i class="fa-solid fa-folder-open text-brand-600 mt-0.5"></i><span><strong>Carpeta:</strong> cargá trámites y órdenes con fecha de vencimiento para no olvidarte.</span></li>
+              <li class="flex gap-2"><i class="fa-solid fa-id-card text-brand-600 mt-0.5"></i><span><strong>Perfil:</strong> completá tus datos y usá el carnet digital (podés imprimirlo).</span></li>
+              <li class="flex gap-2"><i class="fa-solid fa-prescription-bottle-medical text-indigo-500 mt-0.5"></i><span><strong>Farmacias de turno:</strong> desde Inicio accedé al listado oficial de la farmacia de guardia de tu zona. Los turnos cambian todos los días (rotan de 8:30 a 8:30 hs).</span></li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="font-bold text-slate-800 uppercase tracking-wider text-[11px] mb-1.5">Fuentes de los datos</h4>
+            <p>La información de los centros públicos surge de fuentes oficiales: Ministerio de Salud de la Provincia de Buenos Aires (Regiones Sanitarias VI y XI), Gobierno de la Ciudad de Buenos Aires y municipios de Quilmes y Florencio Varela. Los centros privados y laboratorios citan sus propios sitios web (Hospital Italiano, Hospital Alemán, Hospital de Clínicas UBA, Swiss Medical, Stamboulian). Cada ficha muestra su fuente. Las coordenadas para el orden por distancia se obtuvieron con OpenStreetMap (Nominatim).</p>
+            <p class="mt-1.5">Las <strong>farmacias de turno</strong> no tienen un listado único: cada jurisdicción publica su grilla diaria. La app enlaza a las fuentes oficiales (GCBA y los Colegios de Farmacéuticos de La Plata, San Isidro y Morón, Hurlingham e Ituzaingó).</p>
+          </div>
+          <div>
+            <h4 class="font-bold text-slate-800 uppercase tracking-wider text-[11px] mb-1.5">Privacidad</h4>
+            <p><i class="fa-solid fa-lock text-brand-600"></i> Todo (perfil, carpeta, favoritos y reportes) se guarda <strong>solo en tu dispositivo</strong>. No se envía información a ningún servidor. Podés borrar todo desde Perfil.</p>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-900">
+            <p class="font-bold"><i class="fa-solid fa-triangle-exclamation"></i> Aviso importante</p>
+            <p class="mt-1">Esta app es <strong>orientativa</strong> y no reemplaza la consulta médica ni la atención de emergencia. Direcciones, teléfonos y horarios pueden cambiar: confirmá siempre con el centro. Ante una emergencia llamá al <strong>107</strong> (SAME) o al <strong>911</strong>.</p>
+          </div>
+          <p class="text-center text-[10px] text-slate-400">PuntoSalud · v1.1 · Demo local · Hecho con Tailwind CSS</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: BIENVENIDA (primer uso) ==================== -->
+    <div id="modal-welcome" class="modal absolute inset-0 z-[60]" role="dialog" aria-modal="true" aria-labelledby="modalWelcomeTitle">
+      <div class="modal-backdrop absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+      <div class="modal-sheet absolute inset-x-0 bottom-0 top-16 bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden">
+        <div class="bg-gradient-to-br from-brand-700 via-brand-600 to-medical-teal text-white p-5 flex-shrink-0 relative overflow-hidden">
+          <i class="fa-solid fa-heart-pulse absolute -right-3 -bottom-4 text-7xl text-white/10"></i>
+          <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center mb-2"><i class="fa-solid fa-heart-pulse text-2xl"></i></div>
+          <h2 id="modalWelcomeTitle" class="text-xl font-bold">¡Bienvenido a PuntoSalud!</h2>
+          <p class="text-xs text-emerald-100 mt-1">Tu guía de salud para CABA y Provincia de Buenos Aires, en el bolsillo.</p>
+        </div>
+        <div class="p-5 space-y-3.5 overflow-y-auto no-scrollbar">
+          <div class="flex gap-3 items-start">
+            <div class="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-location-dot"></i></div>
+            <div><p class="text-sm font-bold text-slate-800">Encontrá centros cerca</p><p class="text-xs text-slate-500">Hospitales, UPA 24hs, CAPS, privados y laboratorios, con "Cómo llegar".</p></div>
+          </div>
+          <div class="flex gap-3 items-start">
+            <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-truck-medical"></i></div>
+            <div><p class="text-sm font-bold text-slate-800">Emergencias a un toque</p><p class="text-xs text-slate-500">107 (SAME), 911, bomberos y más, siempre a mano.</p></div>
+          </div>
+          <div class="flex gap-3 items-start">
+            <div class="w-9 h-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-folder-open"></i></div>
+            <div><p class="text-sm font-bold text-slate-800">Tu carpeta de salud</p><p class="text-xs text-slate-500">Guardá centros, trámites y vencimientos. Todo privado, en tu dispositivo.</p></div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-500">
+            <i class="fa-solid fa-circle-info text-brand-600"></i> Información orientativa con fuentes oficiales. No reemplaza la consulta médica.
+          </div>
+          <button onclick="closeWelcome()" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm py-3 rounded-xl transition active:scale-[.99]">
+            <i class="fa-solid fa-arrow-right"></i> Empezar a usar la app
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+  /* =====================================================================
+     PuntoSalud · app de una sola página
+     ---------------------------------------------------------------------
+     ESTRUCTURA:
+       1. DATOS DE EJEMPLO  -> editá este bloque con la info real
+       2. ESTADO Y PERSISTENCIA (localStorage)
+       3. UTILIDADES
+       4. RENDER: directorio, guardias, carpeta, perfil
+       5. INTERACCIÓN: búsqueda, filtros, modales, toasts
+     ===================================================================== */
+
+  /* ============ 1. DATOS DE EJEMPLO (EDITÁ ESTE BLOQUE) ============ */
+  const TYPE_META = {
+    HOSPITAL:    { label: 'Hospital Público',      badge: 'bg-rose-100 text-rose-800 border border-rose-200',       icon: 'fa-hospital' },
+    UPA:         { label: 'UPA 24hs',              badge: 'bg-orange-100 text-orange-800 border border-orange-200', icon: 'fa-truck-medical' },
+    CAPS:        { label: 'CAPS / Salita',         badge: 'bg-emerald-100 text-emerald-800 border border-emerald-200', icon: 'fa-house-medical' },
+    PRIVADO:     { label: 'Privado / Consultorio', badge: 'bg-sky-100 text-sky-800 border border-sky-200',         icon: 'fa-user-doctor' },
+    LABORATORIO: { label: 'Laboratorio',           badge: 'bg-violet-100 text-violet-800 border border-violet-200', icon: 'fa-flask-vial' },
+    'OBRA SOCIAL': { label: 'Obra Social / Trámites', badge: 'bg-teal-100 text-teal-800 border border-teal-200',     icon: 'fa-id-card' }
+  };
+
+  const COVERAGES = [
+    { key: 'TODAS',         label: 'Todas' },
+    { key: 'PUBLICO',       label: '🏛️ Público / Sin Cargo' },
+    { key: 'IOMA',          label: 'IOMA' },
+    { key: 'PAMI',          label: 'PAMI' },
+    { key: 'OSDE',          label: 'OSDE' },
+    { key: 'SWISS MEDICAL', label: 'Swiss Medical' },
+    { key: 'GALENO',        label: 'Galeno' },
+    { key: 'OSECAC',        label: 'OSECAC' },
+    { key: 'UOM',           label: 'UOM' },
+    { key: 'PARTICULAR',    label: 'Particular' }
+  ];
+
+  const TYPES = [
+    { key: 'TODOS', label: 'Todos' },
+    { key: 'HOSPITAL', label: 'Hospital Público' },
+    { key: 'UPA', label: 'UPA 24hs' },
+    { key: 'CAPS', label: 'CAPS / Salita' },
+    { key: 'PRIVADO', label: 'Privado / Consultorio' },
+    { key: 'LABORATORIO', label: 'Laboratorio' },
+    { key: 'OBRA SOCIAL', label: 'Obra Social' }
+  ];
+
+  // Números de emergencia y líneas de ayuda (números públicos de Argentina)
+  const EMERGENCY = [
+    { num: '911', label: 'Policía / Emergencias',           icon: 'fa-shield-halved',      card: 'bg-rose-50 hover:bg-rose-100 border-rose-200',    ic: 'text-rose-600',    numCls: 'text-rose-800',    lbl: 'text-rose-700' },
+    { num: '107', label: 'SAME · Emergencia médica',        icon: 'fa-truck-medical',      card: 'bg-red-50 hover:bg-red-100 border-red-200',       ic: 'text-red-600',     numCls: 'text-red-800',     lbl: 'text-red-700' },
+    { num: '100', label: 'Bomberos',                        icon: 'fa-fire-flame-curved',  card: 'bg-orange-50 hover:bg-orange-100 border-orange-200', ic: 'text-orange-600', numCls: 'text-orange-800', lbl: 'text-orange-700' },
+    { num: '103', label: 'Defensa Civil',                   icon: 'fa-helmet-safety',      card: 'bg-amber-50 hover:bg-amber-100 border-amber-200', ic: 'text-amber-600',   numCls: 'text-amber-800',   lbl: 'text-amber-700' },
+    { num: '102', label: 'Niñez y Adolescencia',            icon: 'fa-children',           card: 'bg-sky-50 hover:bg-sky-100 border-sky-200',       ic: 'text-sky-600',     numCls: 'text-sky-800',     lbl: 'text-sky-700' },
+    { num: '144', label: 'Violencia de género',             icon: 'fa-hand-holding-heart', card: 'bg-violet-50 hover:bg-violet-100 border-violet-200', ic: 'text-violet-600', numCls: 'text-violet-800', lbl: 'text-violet-700' }
+  ];
+
+  // Fuentes oficiales para consultar la farmacia de turno del día (los turnos rotan de 8:30 a 8:30).
+  const PHARMACY_TURNO = [
+    { zone: 'CABA (todas las comunas)', detail: 'Ciudad Autónoma de Buenos Aires', source: 'GCBA · buenosaires.gob.ar', url: 'https://buenosaires.gob.ar/areas/salud/servicios/farmacias/' },
+    { zone: 'La Plata', detail: 'Colegio de Farmacéuticos de La Plata', source: 'colfarmalp.org.ar', url: 'https://www.colfarmalp.org.ar/turnos-la-plata/' },
+    { zone: 'San Isidro', detail: 'Colegio de Farmacéuticos de San Isidro', source: 'colfarma.info', url: 'https://colfarma.info/colfarmasanisidro/farmacias-de-turno/' },
+    { zone: 'Morón · Hurlingham · Ituzaingó', detail: 'Colegio de Farmacéuticos de Morón', source: 'colfarmamoron.org.ar', url: 'https://www.colfarmamoron.org.ar/FarmaciaSearch.aspx?a=2&l=0&t=1' }
+  ];
+
+  // Orden del directorio
+  const SORTS = [
+    { key: 'guardia', label: 'Guardia 24hs primero' },
+    { key: 'cerca',   label: 'Cerca de mí (distancia)' },
+    { key: 'nombre',  label: 'Nombre (A-Z)' },
+    { key: 'zona',    label: 'Zona (A-Z)' }
+  ];
+
+  // Coordenadas [lat, lng] obtenidas con OpenStreetMap/Nominatim a partir de la dirección.
+  // Cuando el punto exacto no figura en el mapa se usó el centro del barrio o ciudad de referencia.
+  const COORDS = {
+    'ps-01': [-34.81995, -58.27219], 'ps-02': [-34.78192, -58.21204], 'ps-03': [-34.72039, -58.24676], 'ps-04': [-34.76229, -58.39306],
+    'ps-05': [-34.70380, -58.38257], 'ps-06': [-34.68109, -58.35812], 'ps-07': [-34.66675, -58.36584], 'ps-08': [-34.69568, -58.31557],
+    'ps-09': [-34.66628, -58.35116], 'ps-10': [-34.76937, -58.40150], 'ps-11': [-34.72567, -58.38527], 'ps-12': [-34.77168, -58.26903],
+    'ps-13': [-34.76988, -58.29408], 'ps-14': [-34.72037, -58.30297], 'ps-15': [-34.70310, -58.39535], 'ps-16': [-34.75726, -58.40266],
+    'ps-17': [-34.80444, -58.27832], 'ps-18': [-34.76327, -58.21166], 'ps-19': [-34.69843, -58.31459], 'ps-20': [-34.89559, -57.94772],
+    'ps-21': [-34.92275, -57.92298], 'ps-22': [-34.89153, -58.00722], 'ps-23': [-34.92945, -57.97584], 'ps-24': [-34.58137, -58.40694],
+    'ps-25': [-34.62382, -58.46963], 'ps-26': [-34.56414, -58.47186], 'ps-27': [-34.70163, -58.29640], 'ps-28': [-34.81635, -58.28330],
+    'ps-29': [-34.81476, -58.29243], 'ps-30': [-34.82171, -58.23374], 'ps-31': [-34.60786, -58.42368], 'ps-32': [-34.59182, -58.40197],
+    'ps-33': [-34.59896, -58.40004], 'ps-34': [-34.59617, -58.42557], 'ps-35': [-34.60507, -58.40561], 'ps-36': [-34.67906, -58.36878],
+    'ps-37': [-34.76815, -58.40999], 'ps-38': [-34.60236, -58.37121], 'ps-39': [-34.62842, -58.36605],
+    'ps-40': [-34.60888, -58.43789], 'ps-41': [-34.67162, -58.45717], 'ps-42': [-34.64306, -58.41145], 'ps-43': [-34.64412, -58.45368],
+    'ps-44': [-34.61763, -58.40944], 'ps-45': [-34.58436, -58.40085], 'ps-46': [-34.64934, -58.51582], 'ps-47': [-34.58203, -58.47382],
+    'ps-48': [-34.62523, -58.50754], 'ps-49': [-34.59990, -58.51123],
+    // Nuevos (PBA, obras sociales y laboratorios)
+    'ps-50': [-34.89652, -57.95489], 'ps-51': [-34.86059, -57.90711], 'ps-52': [-34.69632, -58.39985], 'ps-53': [-34.69664, -58.57610],
+    'ps-54': [-34.66981, -58.74293], 'ps-55': [-34.64226, -58.78934], 'ps-56': [-34.92140, -57.95450], 'ps-57': [-34.57851, -58.53226],
+    'ps-58': [-34.75957, -58.39547], 'ps-59': [-34.59529, -58.37232], 'ps-60': [-34.89791, -57.98020], 'ps-61': [-34.59978, -58.39177],
+    // Hospitales especializados de CABA (GCBA)
+    'ps-62': [-34.63029, -58.39575], 'ps-63': [-34.59477, -58.41074], 'ps-64': [-34.62918, -58.37644], 'ps-65': [-34.63929, -58.39229],
+    'ps-66': [-34.59607, -58.49472], 'ps-67': [-34.60538, -58.46024], 'ps-68': [-34.62259, -58.39449], 'ps-69': [-34.60708, -58.43339],
+    'ps-70': [-34.62545, -58.43223], 'ps-71': [-34.63514, -58.38225]
+  };
+
+  // Centros de salud de AMBA y Provincia de Buenos Aires.
+  // Datos cargados desde fuentes oficiales (mirá la "Fuente" en la ficha de cada centro).
+  // Teléfonos y horarios pueden cambiar: conviene confirmar antes de ir.
+  const CENTERS = [
+    /* ============ Región Sanitaria VI · Ministerio de Salud PBA ============ */
+    {
+      id: 'ps-01',
+      name: 'Hospital Zonal General de Agudos "Mi Pueblo"',
+      type: 'HOSPITAL', zone: 'Florencio Varela',
+      address: 'Mainini 240 (Ex Progreso), Villa Vatteone, Florencio Varela (1888)',
+      phone: '011-4287-6422 / 4355-3316',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Pediatría','Traumatología','Laboratorio','Diagnóstico por imágenes'],
+      requisitos: ['Guardia: se atiende toda urgencia sin cargo y no puede negarse por falta de DNI','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Consultá los reportes de vecinos para ver cómo está la guardia antes de ir.',
+      source: 'Ministerio de Salud PBA · gba.gob.ar/saludprovincia/hospitales'
+    },
+    {
+      id: 'ps-02',
+      name: 'Hospital Interzonal General de Agudos "Evita Pueblo"',
+      type: 'HOSPITAL', zone: 'Berazategui',
+      address: 'Calle 136 e/ 27 y 28, Berazategui',
+      phone: '011-4223-2992 / 2997',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Pediatría','Ginecología y obstetricia','Laboratorio'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: '',
+      source: 'Ministerio de Salud PBA · gba.gob.ar/saludprovincia/hospitales'
+    },
+    {
+      id: 'ps-03',
+      name: 'Hospital Zonal General de Agudos "Dr. Isidoro Iriarte"',
+      type: 'HOSPITAL', zone: 'Quilmes',
+      address: 'Allison Bell 770, Quilmes',
+      phone: '011-4253-6021 / 6022 / 6023',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Pediatría','Ginecología y obstetricia','Traumatología','Laboratorio'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Vacunatorio: L a V 8 a 14hs',
+      notes: '',
+      source: 'Ministerio de Salud PBA · Municipalidad de Quilmes · quilmes.gov.ar'
+    },
+    {
+      id: 'ps-04',
+      name: 'Hospital Interzonal General de Agudos "Luisa C. Gandulfo"',
+      type: 'HOSPITAL', zone: 'Lomas de Zamora',
+      address: 'Balcarce 351, Lomas de Zamora (1832)',
+      phone: '011-4243-5555',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Pediatría','Oncología','Laboratorio'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Recibe una alta demanda regional.',
+      source: 'Ministerio de Salud PBA · gba.gob.ar/saludprovincia/hospitales'
+    },
+    {
+      id: 'ps-05',
+      name: 'Hospital Zonal General de Agudos "Dr. Narciso López"',
+      type: 'HOSPITAL', zone: 'Lanús',
+      address: "Av. O'Higgins 1333, Lanús Este",
+      phone: '011-4241-2749 / 4184',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Pediatría','Maternidad'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: '',
+      source: 'Ministerio de Salud PBA · gba.gob.ar/saludprovincia/hospitales'
+    },
+    {
+      id: 'ps-06',
+      name: 'Hospital Interzonal General de Agudos "Presidente Perón"',
+      type: 'HOSPITAL', zone: 'Avellaneda',
+      address: 'Anatole France 773, Sarandí, Avellaneda (1872)',
+      phone: '011-4204-1021 / 1028',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Pediatría','Laboratorio'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Hospital de alta complejidad y universitario.',
+      source: 'Ministerio de Salud PBA · gba.gob.ar/saludprovincia/hospitales'
+    },
+    {
+      id: 'ps-07',
+      name: 'Hospital Interzonal General de Agudos "Dr. Pedro Fiorito"',
+      type: 'HOSPITAL', zone: 'Avellaneda',
+      address: 'Av. Belgrano 851, Avellaneda (1870)',
+      phone: '011-4201-3081 / 3087',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Pediatría','Maternidad'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: '',
+      source: 'Ministerio de Salud PBA · gba.gob.ar/saludprovincia/hospitales'
+    },
+    {
+      id: 'ps-08',
+      name: 'Hospital Zonal General de Agudos "Dr. E. Wilde"',
+      type: 'HOSPITAL', zone: 'Avellaneda',
+      address: 'Baradero 5808, Avellaneda (1875)',
+      phone: '011-5227-7600',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Pediatría'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: '',
+      source: 'Ministerio de Salud PBA · gba.gob.ar/saludprovincia/hospitales'
+    },
+    {
+      id: 'ps-09',
+      name: 'Hospital Materno Infantil "Ana Goitia"',
+      type: 'HOSPITAL', zone: 'Avellaneda',
+      address: 'L. V. López 1737, Avellaneda (1870)',
+      phone: '011-4204-8451 / 6193 · Turnos 0800-999-0406',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Obstetricia','Pediatría','Neonatología','Ginecología'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Turnos de consultorio: 0800-999-0406'],
+      hours: 'Guardia 24hs (materno-infantil)',
+      notes: 'Hospital exclusivo para personas gestantes, infancias y adolescencias.',
+      source: 'Ministerio de Salud PBA · gba.gob.ar/saludprovincia/hospitales'
+    },
+    {
+      id: 'ps-10',
+      name: 'Hospital Interzonal General de Agudos "José A. Estéves"',
+      type: 'HOSPITAL', zone: 'Lomas de Zamora',
+      address: 'Garibaldi 1661, Témperley, Lomas de Zamora (1834)',
+      phone: '011-4298-0091 al 93',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Pediatría','Traumatología','Maternidad'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: '',
+      source: 'Ministerio de Salud PBA · gba.gob.ar/saludprovincia/hospitales'
+    },
+    {
+      id: 'ps-11',
+      name: 'Hospital Local General de Agudos "Dr. Arturo Melo"',
+      type: 'HOSPITAL', zone: 'Lanús',
+      address: 'Av. Villa de Luján 3050, Remedios de Escalada, Lanús (1826)',
+      phone: 'Guardia 011-4687-4469 · Conmutador 011-4227-8620',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Pediatría','Enfermería','Laboratorio'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: '',
+      source: 'Ministerio de Salud PBA · gba.gob.ar/saludprovincia/hospitales'
+    },
+    {
+      id: 'ps-12',
+      name: 'Hospital de Alta Complejidad "El Cruce - Néstor Kirchner"',
+      type: 'HOSPITAL', zone: 'Florencio Varela',
+      address: 'Av. Calchaquí 5401 e/ Lope de Vega y Rastreador Fournier, Florencio Varela (1888)',
+      phone: '011-4210-9000',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Alta complejidad','Cardiología','Neurocirugía','Oncología','Trasplantes'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: en general con derivación'],
+      hours: 'Guardia 24hs',
+      notes: 'Hospital de alta complejidad, referencia regional.',
+      source: 'Ministerio de Salud PBA · gba.gob.ar/saludprovincia/hospitales'
+    },
+    {
+      id: 'ps-13',
+      name: 'Hospital Municipal "Dr. Eduardo Oller" (Materno Infantil)',
+      type: 'HOSPITAL', zone: 'Quilmes',
+      address: 'Av. 844 2100, San Francisco Solano, Quilmes',
+      phone: '011-4212-2976 / 7339 / 9721',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Pediatría','Ginecología y obstetricia','Neonatología','Vacunación'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Vacunatorio: L a V 8 a 18hs'],
+      hours: 'Guardia 24hs · Vacunatorio: L a V 8 a 18hs',
+      notes: '',
+      source: 'Ministerio de Salud PBA · Municipalidad de Quilmes · quilmes.gov.ar'
+    },
+
+    /* ============ UPAs 24hs (Unidades de Pronta Atención) ============ */
+    {
+      id: 'ps-14',
+      name: 'UPA 24 (17) Quilmes · Bernal Oeste',
+      type: 'UPA', zone: 'Quilmes',
+      address: 'Cabo Raúl Sessa 1499 (e/ 185 y 186), Bernal Oeste, Quilmes (1878)',
+      phone: '',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Emergencias','Clínica médica','Guardia de adultos','Enfermería'],
+      requisitos: ['Guardia: atención de urgencia sin cargo, no se puede negar por falta de DNI'],
+      hours: 'Guardia 24hs',
+      notes: 'Unidad de Pronta Atención para emergencias de baja y mediana complejidad.',
+      source: 'Ministerio de Salud PBA · Municipalidad de Quilmes · quilmes.gov.ar'
+    },
+    {
+      id: 'ps-15',
+      name: 'UPA 24 (3) Lanús Oeste',
+      type: 'UPA', zone: 'Lanús',
+      address: 'Osorio y Pasaje Aguirre, Lanús Oeste, Lanús',
+      phone: '011-4208-2767 / 011-4228-1329',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Emergencias','Clínica médica','Pediatría','Enfermería'],
+      requisitos: ['Guardia: atención de urgencia sin cargo, no se puede negar por falta de DNI'],
+      hours: 'Guardia 24hs',
+      notes: 'Unidad de Pronta Atención para emergencias de baja y mediana complejidad.',
+      source: 'Ministerio de Salud PBA · gba.gob.ar/saludprovincia/hospitales'
+    },
+    {
+      id: 'ps-16',
+      name: 'UPA 24 (1) Lomas de Zamora',
+      type: 'UPA', zone: 'Lomas de Zamora',
+      address: 'Av. Pte. Juan D. Perón (Camino Negro) y Recondo, Lomas de Zamora',
+      phone: '011-4267-3633 / 3738',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Emergencias','Clínica médica','Pediatría','Enfermería'],
+      requisitos: ['Guardia: atención de urgencia sin cargo, no se puede negar por falta de DNI'],
+      hours: 'Guardia 24hs',
+      notes: 'Unidad de Pronta Atención para emergencias de baja y mediana complejidad.',
+      source: 'Ministerio de Salud PBA · gba.gob.ar/saludprovincia/hospitales'
+    },
+    {
+      id: 'ps-17',
+      name: 'UPA 24 (11) Florencio Varela',
+      type: 'UPA', zone: 'Florencio Varela',
+      address: 'Padre Osvaldo Jorge Novak e/ Los Charruas y Oberó (fondo calle 405), Florencio Varela (1888)',
+      phone: '011-4255-9894 / 6395',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Emergencias','Clínica médica','Pediatría','Enfermería'],
+      requisitos: ['Guardia: atención de urgencia sin cargo, no se puede negar por falta de DNI'],
+      hours: 'Guardia 24hs',
+      notes: 'Unidad de Pronta Atención para emergencias de baja y mediana complejidad.',
+      source: 'Ministerio de Salud PBA · gba.gob.ar/saludprovincia/hospitales'
+    },
+    {
+      id: 'ps-18',
+      name: 'UPA 24 (10) Berazategui',
+      type: 'UPA', zone: 'Berazategui',
+      address: 'Av. Otto Bemberg y calle 147, Berazategui (1884)',
+      phone: '02229-443497',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Emergencias','Clínica médica','Pediatría','Enfermería'],
+      requisitos: ['Guardia: atención de urgencia sin cargo, no se puede negar por falta de DNI'],
+      hours: 'Guardia 24hs',
+      notes: 'Unidad de Pronta Atención para emergencias de baja y mediana complejidad.',
+      source: 'Ministerio de Salud PBA · gba.gob.ar/saludprovincia/hospitales'
+    },
+    {
+      id: 'ps-19',
+      name: 'UPA 24 (2) Wilde · Avellaneda',
+      type: 'UPA', zone: 'Avellaneda',
+      address: 'Caxaraville e/ Bulevar de los Italianos y De la Peña, Wilde, Avellaneda',
+      phone: '011-4220-7937 / 7965 / 7979',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Emergencias','Clínica médica','Pediatría','Enfermería'],
+      requisitos: ['Guardia: atención de urgencia sin cargo, no se puede negar por falta de DNI'],
+      hours: 'Guardia 24hs',
+      notes: 'Unidad de Pronta Atención para emergencias de baja y mediana complejidad.',
+      source: 'Ministerio de Salud PBA · gba.gob.ar/saludprovincia/hospitales'
+    },
+
+    /* ============ Región Sanitaria XI · La Plata ============ */
+    {
+      id: 'ps-20',
+      name: 'Hospital Zonal General de Agudos "Dr. Ricardo Gutiérrez"',
+      type: 'HOSPITAL', zone: 'La Plata',
+      address: 'Diag. 114 e/ 39 y 40 S/N, La Plata (1900)',
+      phone: '0221-483-0171 al 75 / 0221-423-6141 al 43',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Pediatría','Neonatología','Obstetricia','Clínica médica'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Hospital pediátrico y materno-infantil de referencia.',
+      source: 'Ministerio de Salud PBA · gba.gob.ar (Región Sanitaria XI)'
+    },
+    {
+      id: 'ps-21',
+      name: 'Hospital Interzonal General de Agudos "General San Martín"',
+      type: 'HOSPITAL', zone: 'La Plata',
+      address: 'Calle 1 esq. 70, La Plata (1900)',
+      phone: '0221-421-1195 / 99',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Terapia intensiva'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: '',
+      source: 'Ministerio de Salud PBA · gba.gob.ar (Región Sanitaria XI)'
+    },
+    {
+      id: 'ps-22',
+      name: 'Hospital Interzonal General de Agudos "San Roque" (Gonnet)',
+      type: 'HOSPITAL', zone: 'La Plata',
+      address: 'Calle 508 e/ 18 y 19 S/N, Gonnet, La Plata (1900)',
+      phone: '0221-484-0290 / 471-0063 / 471-1593',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Pediatría'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: '',
+      source: 'Ministerio de Salud PBA · gba.gob.ar/saludprovincia/hospitales'
+    },
+    {
+      id: 'ps-23',
+      name: 'Hospital Interzonal Especializado de Agudos y Crónicos "San Juan de Dios"',
+      type: 'HOSPITAL', zone: 'La Plata',
+      address: 'Calle 27 y 70, La Plata (1900)',
+      phone: '0221-457-5454 / 451-1327',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Clínica médica','Rehabilitación','Cuidados crónicos','Kinesiología','Enfermería'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Hospital especializado en agudos y crónicos.',
+      source: 'Ministerio de Salud PBA · gba.gob.ar (Región Sanitaria XI)'
+    },
+
+    /* ============ Ciudad Autónoma de Buenos Aires (CABA) ============ */
+    {
+      id: 'ps-24',
+      name: 'Hospital General de Agudos "Dr. Juan A. Fernández"',
+      type: 'HOSPITAL', zone: 'CABA',
+      address: 'Av. Cerviño 3356 (e/ Bulnes y Ruggieri), Palermo (1425), CABA',
+      phone: '011-4808-2600',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cardiología','Oftalmología','Ginecología','Traumatología'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno (147 en CABA / 0800-999-2727)'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: '',
+      source: 'GCBA · buenosaires.gob.ar/salud · hospital-fernandez.org'
+    },
+    {
+      id: 'ps-25',
+      name: 'Hospital General de Agudos "Dr. Teodoro Álvarez"',
+      type: 'HOSPITAL', zone: 'CABA',
+      address: 'Av. Dr. Juan F. Aranguren 2701, Flores (C1406), CABA',
+      phone: '011-4611-6666 / 4630-2900 · Guardia int. 2111 / 2948',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Pediatría','Ginecología'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno (147 en CABA)'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: '',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-26',
+      name: 'Hospital General de Agudos "Dr. Ignacio Pirovano"',
+      type: 'HOSPITAL', zone: 'CABA',
+      address: 'Monroe 3555, Coghlan (C1430), CABA',
+      phone: '011-4542-5552 / 2772 / 9279',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Salud mental','Ginecología'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno (147 en CABA)'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: '',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+
+    /* ============ CAPS / Centros de Atención Primaria (municipales) ============ */
+    {
+      id: 'ps-27',
+      name: 'CAM Don Bosco (CAPS con guardia)',
+      type: 'CAPS', zone: 'Quilmes',
+      address: 'Cnel. Pringles 1010, Don Bosco, Quilmes',
+      phone: '',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia de adultos 24hs','Clínica médica','Enfermería','Vacunación'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Llevá DNI'],
+      hours: 'Guardia 24hs · Vacunatorio: L a V 8 a 16:30hs',
+      notes: 'CAPS con guardia de adultos las 24hs.',
+      source: 'Municipalidad de Quilmes · quilmes.gov.ar'
+    },
+    {
+      id: 'ps-28',
+      name: 'CAPS La Esmeralda',
+      type: 'CAPS', zone: 'Florencio Varela',
+      address: 'Jorge Obispo Novak 2334 e/ Lambardi y Lieja, La Esmeralda, Florencio Varela',
+      phone: '',
+      guardia: false, guardia24: false, waitLevel: 'baja',
+      coverage: ['PUBLICO'],
+      specialties: ['Clínica médica','Pediatría','Enfermería','Vacunación','Salud sexual','Salud mental'],
+      requisitos: ['Podés acercarte sin turno en el horario de atención (llevá DNI)'],
+      hours: 'L a V 8 a 17hs · Sáb 8 a 14hs',
+      notes: 'Atención primaria y vacunación de calendario.',
+      source: 'Municipalidad de Florencio Varela · varela.gob.ar'
+    },
+    {
+      id: 'ps-29',
+      name: 'Centro de Salud San Jorge',
+      type: 'CAPS', zone: 'Florencio Varela',
+      address: 'Calle 554 esq. 523, Florencio Varela',
+      phone: '',
+      guardia: true, guardia24: true, waitLevel: 'baja',
+      coverage: ['PUBLICO'],
+      specialties: ['Clínica médica','Pediatría','Enfermería','Vacunación','Guardia de enfermería'],
+      requisitos: ['Podés acercarte sin turno en el horario de atención (llevá DNI)'],
+      hours: 'L a V 8 a 17hs · Sáb 8 a 14hs · Guardia de enfermería 24hs',
+      notes: 'Cuenta con guardia de enfermería las 24hs.',
+      source: 'Municipalidad de Florencio Varela · varela.gob.ar'
+    },
+    {
+      id: 'ps-30',
+      name: 'Centro de Salud Ricardo Rojas',
+      type: 'CAPS', zone: 'Florencio Varela',
+      address: 'Arturo Capdevilla 980 e/ José Ingenieros y Ymandú Rodríguez, Ricardo Rojas, Florencio Varela',
+      phone: '',
+      guardia: false, guardia24: false, waitLevel: 'baja',
+      coverage: ['PUBLICO'],
+      specialties: ['Clínica médica','Pediatría','Enfermería','Vacunación','Salud sexual'],
+      requisitos: ['Podés acercarte sin turno en el horario de atención (llevá DNI)'],
+      hours: 'L a V 8 a 17hs · Sáb 8 a 14hs',
+      notes: 'Atención primaria y vacunación de calendario.',
+      source: 'Municipalidad de Florencio Varela · varela.gob.ar'
+    },
+
+    /* ============ Privados y laboratorios (CABA y AMBA) ============ */
+    {
+      id: 'ps-31',
+      name: 'Hospital Italiano de Buenos Aires (Sede Central)',
+      type: 'PRIVADO', zone: 'CABA · Almagro',
+      address: 'Tte. Gral. Juan D. Perón 4190, CABA (Central de Turnos: Perón 4196)',
+      phone: '011-4959-0300',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['OSDE','SWISS MEDICAL','GALENO','PARTICULAR'],
+      specialties: ['Guardia 24hs','Clínica médica','Pediatría','Cirugía','Diagnóstico por imágenes','Laboratorio'],
+      requisitos: ['Emergencias: no requiere turno previo','Consultorios y estudios: sacar turno por teléfono o web','Atiende con obras sociales y prepagas: confirmá cobertura al turno'],
+      hours: 'Guardia 24hs · Central de turnos: (011) 4959-0300',
+      notes: 'Hospital privado de alta complejidad. Verificá cobertura y autorizaciones antes de ir.',
+      source: 'Hospital Italiano de Buenos Aires · hospitalitaliano.org.ar'
+    },
+    {
+      id: 'ps-32',
+      name: 'Hospital Alemán',
+      type: 'PRIVADO', zone: 'CABA · Recoleta',
+      address: 'Av. Pueyrredón 1640, CABA (B1718)',
+      phone: '+54 11 4827-7000',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['OSDE','SWISS MEDICAL','GALENO','PARTICULAR'],
+      specialties: ['Guardia 24hs','Clínica médica','Pediatría','Cardiología','Diagnóstico por imágenes','Laboratorio'],
+      requisitos: ['Emergencias: abierto 24 horas, sin turno previo','Consultorios: con turno previo','Confirmá cobertura con tu obra social o prepaga'],
+      hours: 'Abierto 24 horas',
+      notes: 'Hospital privado. La guardia atiende urgencias las 24hs.',
+      source: 'Hospital Alemán · hospitalaleman.org.ar'
+    },
+    {
+      id: 'ps-33',
+      name: 'Hospital de Clínicas "José de San Martín" (UBA)',
+      type: 'HOSPITAL', zone: 'CABA · Recoleta',
+      address: 'Av. Córdoba 2351, CABA (C1120AAR)',
+      phone: '011-5950-8000',
+      guardia: true, guardia24: true, waitLevel: 'alta',
+      coverage: ['PUBLICO','PAMI','IOMA'],
+      specialties: ['Guardia 24hs','Clínica médica','Pediatría','Cirugía','Alta complejidad','Diagnóstico por imágenes','Laboratorio'],
+      requisitos: ['Guardia: atiende urgencias las 24hs','Consultorios externos: con turno previo','Llevá DNI y credencial si tenés obra social'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Hospital universitario de la UBA, de alta complejidad y referencia nacional.',
+      source: 'Hospital de Clínicas UBA · hospitaldeclinicas.uba.ar'
+    },
+    {
+      id: 'ps-34',
+      name: 'Swiss Medical · Centro Médico Almagro',
+      type: 'PRIVADO', zone: 'CABA · Almagro',
+      address: 'Pringles 1337, CABA',
+      phone: '0810-333-8876',
+      guardia: false, guardia24: false, waitLevel: 'baja',
+      coverage: ['SWISS MEDICAL','PARTICULAR'],
+      specialties: ['Clínica médica','Consultorios','Diagnóstico por imágenes','Laboratorio','Vacunación'],
+      requisitos: ['Atiende con turno previo (0810-333-8876)','Llevá DNI y credencial de Swiss Medical si sos socio'],
+      hours: 'L a V (con turno)',
+      notes: 'Centro médico ambulatorio sin guardia. Para urgencias consultá otra opción.',
+      source: 'Swiss Medical · swissmedical.com.ar'
+    },
+    {
+      id: 'ps-35',
+      name: 'Swiss Medical · Centro Médico Barrio Norte',
+      type: 'PRIVADO', zone: 'CABA · Recoleta',
+      address: 'Av. Pueyrredón 1441/1443, CABA',
+      phone: '0810-333-8876',
+      guardia: false, guardia24: false, waitLevel: 'baja',
+      coverage: ['SWISS MEDICAL','PARTICULAR'],
+      specialties: ['Clínica médica','Consultorios','Diagnóstico por imágenes','Laboratorio','Vacunación'],
+      requisitos: ['Atiende con turno previo (0810-333-8876)','Llevá DNI y credencial de Swiss Medical si sos socio'],
+      hours: 'L a V (con turno)',
+      notes: 'Centro médico ambulatorio sin guardia. Para urgencias consultá otra opción.',
+      source: 'Swiss Medical · swissmedical.com.ar'
+    },
+    {
+      id: 'ps-36',
+      name: 'Swiss Medical · Centro Médico Alto Avellaneda',
+      type: 'PRIVADO', zone: 'Avellaneda',
+      address: 'Av. Güemes 897, Shopping Alto Avellaneda, Avellaneda',
+      phone: '0810-333-8876',
+      guardia: false, guardia24: false, waitLevel: 'baja',
+      coverage: ['SWISS MEDICAL','PARTICULAR'],
+      specialties: ['Clínica médica','Consultorios','Diagnóstico por imágenes','Laboratorio','Vacunación'],
+      requisitos: ['Atiende con turno previo (0810-333-8876)','Llevá DNI y credencial de Swiss Medical si sos socio'],
+      hours: 'L a V (con turno)',
+      notes: 'Centro médico ambulatorio sin guardia. Para urgencias consultá otra opción.',
+      source: 'Swiss Medical · swissmedical.com.ar'
+    },
+    {
+      id: 'ps-37',
+      name: 'Swiss Medical · Centro Médico Lomas de Zamora',
+      type: 'PRIVADO', zone: 'Lomas de Zamora',
+      address: 'Vicente Oliden 141/151, Lomas de Zamora',
+      phone: '0810-333-8876',
+      guardia: false, guardia24: false, waitLevel: 'baja',
+      coverage: ['SWISS MEDICAL','PARTICULAR'],
+      specialties: ['Clínica médica','Consultorios','Diagnóstico por imágenes','Laboratorio','Vacunación'],
+      requisitos: ['Atiende con turno previo (0810-333-8876)','Llevá DNI y credencial de Swiss Medical si sos socio'],
+      hours: 'L a V (con turno)',
+      notes: 'Centro médico ambulatorio sin guardia. Para urgencias consultá otra opción.',
+      source: 'Swiss Medical · swissmedical.com.ar'
+    },
+    {
+      id: 'ps-38',
+      name: 'Laboratorio Stamboulian · Sede Microcentro',
+      type: 'LABORATORIO', zone: 'CABA · Microcentro',
+      address: '25 de Mayo 464, CABA',
+      phone: '',
+      guardia: false, guardia24: false, waitLevel: 'baja',
+      coverage: ['PARTICULAR','OSDE','SWISS MEDICAL','IOMA','PAMI'],
+      specialties: ['Extracciones de sangre','Análisis clínicos','Laboratorio de guardia (feriados)','Resultados online'],
+      requisitos: ['Se atiende sin turno previo: llegá en el horario de atención','Llevá DNI, credencial de tu cobertura y la orden médica','En ayunas si el estudio lo requiere'],
+      hours: 'L a V en horario de atención · Algunos centros (Urquiza y Flores) atienden domingos y feriados de 7:00 a 12:30',
+      notes: 'Íconos de laboratorio: conviene confirmar horarios vigentes antes de ir.',
+      source: 'Stamboulian · stamboulian.com.ar'
+    },
+
+    /* ============ Hospitales Generales de Agudos de CABA (GCBA) ============ */
+    {
+      id: 'ps-39',
+      name: 'Hospital General de Agudos "Dr. Cosme Argerich"',
+      type: 'HOSPITAL', zone: 'CABA · La Boca',
+      address: 'Alte. Brown 240 (Pi y Margall 750), La Boca (C1155), CABA',
+      phone: '011-4121-0700 / 4121-0800 · Guardia 24hs',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Pediatría','Ginecología y obstetricia','Terapia intensiva'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno (147 en CABA)'],
+      hours: 'Guardia 24hs los 365 días · Consultorios: L a V (con turno)',
+      notes: '',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-40',
+      name: 'Hospital General de Agudos "Dr. Carlos G. Durand"',
+      type: 'HOSPITAL', zone: 'CABA · Caballito',
+      address: 'Av. Díaz Vélez 5044, Caballito (C1405), CABA',
+      phone: '011-4982-5555 · Guardia 24hs',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Pediatría','Quemados','Salud mental'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno (147 en CABA)'],
+      hours: 'Guardia 24hs los 365 días · Consultorios: L a V (con turno)',
+      notes: 'Referente en atención de quemados y en salud mental.',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-41',
+      name: 'Hospital General de Agudos "Dr. Juan P. Grierson"',
+      type: 'HOSPITAL', zone: 'CABA · Villa Lugano',
+      address: 'Av. Fernández de la Cruz 4402, Villa Lugano (C1439), CABA',
+      phone: '011-4604-9000 · Guardia 24hs',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Pediatría','Ginecología y obstetricia'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno (147 en CABA)'],
+      hours: 'Guardia 24hs los 365 días · Consultorios: L a V (con turno)',
+      notes: '',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-42',
+      name: 'Hospital General de Agudos "Dr. José M. Penna"',
+      type: 'HOSPITAL', zone: 'CABA · Parque Patricios',
+      address: 'Av. Pedro Chutro 3380, Parque Patricios (C1272), CABA',
+      phone: '011-4911-3030 / 4911-5555 · Guardia 24hs',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Pediatría','Neumonología','Ginecología y obstetricia'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno (147 en CABA)'],
+      hours: 'Guardia 24hs los 365 días · Consultorios: L a V (con turno)',
+      notes: 'Referente en patologías respiratorias (neumonología y tisioneumonología).',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-43',
+      name: 'Hospital General de Agudos "Dr. Parmenio Piñero"',
+      type: 'HOSPITAL', zone: 'CABA · Flores',
+      address: 'Av. Varela 1301, Flores (C1406), CABA',
+      phone: '011-4631-8100 / 4631-0526 · Guardia 24hs',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Pediatría','Ginecología y obstetricia','Neurocirugía'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno (147 en CABA)'],
+      hours: 'Guardia 24hs los 365 días · Consultorios: L a V (con turno)',
+      notes: 'Referente en neurocirugía y politraumatismos graves.',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-44',
+      name: 'Hospital General de Agudos "José María Ramos Mejía"',
+      type: 'HOSPITAL', zone: 'CABA · Balvanera',
+      address: 'Av. Gral. Urquiza 609, Balvanera (C1221), CABA',
+      phone: '011-4127-0400 · Guardia 24hs',
+      guardia: true, guardia24: true, waitLevel: 'alta',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Pediatría','Ginecología y obstetricia','Cardiología','Terapia intensiva'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno (147 en CABA)'],
+      hours: 'Guardia 24hs los 365 días · Consultorios: L a V (con turno)',
+      notes: 'Uno de los hospitales de mayor demanda; la guardia suele tener espera.',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-45',
+      name: 'Hospital General de Agudos "Bernardino Rivadavia"',
+      type: 'HOSPITAL', zone: 'CABA · Recoleta',
+      address: 'Av. Gral. Las Heras 2670, Recoleta (C1425), CABA',
+      phone: '011-4809-2000 · Guardia 24hs',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Pediatría','Ginecología y obstetricia','Cardiología','Maternidad'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno (147 en CABA)'],
+      hours: 'Guardia 24hs los 365 días · Consultorios: L a V (con turno)',
+      notes: '',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-46',
+      name: 'Hospital General de Agudos "Donación Francisco Santojanni"',
+      type: 'HOSPITAL', zone: 'CABA · Mataderos',
+      address: 'Av. Pilar 950, Mataderos (C1408), CABA',
+      phone: '011-4630-5500 / 4630-5509 · Guardia 24hs',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Pediatría','Ginecología y obstetricia','Nefrología y diálisis'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno (147 en CABA)'],
+      hours: 'Guardia 24hs los 365 días · Consultorios: L a V (con turno)',
+      notes: 'Cuenta con servicio de diálisis y trasplante renal.',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-47',
+      name: 'Hospital General de Agudos "Dr. Enrique Tornú"',
+      type: 'HOSPITAL', zone: 'CABA · Parque Chas',
+      address: 'Av. Combatientes de Malvinas 3300, Parque Chas (C1427), CABA',
+      phone: '011-4521-3600 / 4521-1236 · Guardia 24hs',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Pediatría','Neumonología','Ginecología y obstetricia'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno (147 en CABA)'],
+      hours: 'Guardia 24hs los 365 días · Consultorios: L a V (con turno)',
+      notes: 'Especializado en patologías respiratorias y tuberculosis.',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-48',
+      name: 'Hospital General de Agudos "Dr. Dalmacio Vélez Sarsfield"',
+      type: 'HOSPITAL', zone: 'CABA · Monte Castro',
+      address: 'Av. Calderón de la Barca 1550, Monte Castro (C1407), CABA',
+      phone: '011-4639-8700 al 8705 · Guardia 24hs',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Pediatría','Ginecología y obstetricia','Oftalmología'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno (147 en CABA)'],
+      hours: 'Guardia 24hs los 365 días · Consultorios: L a V (con turno)',
+      notes: '',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-49',
+      name: 'Hospital General de Agudos "Dr. Ignacio Zubizarreta"',
+      type: 'HOSPITAL', zone: 'CABA · Villa Devoto',
+      address: 'Nueva York 3952, Villa Devoto (C1419), CABA',
+      phone: '011-4501-5985 / 4501-0683 · Guardia 24hs',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Traumatología','Pediatría','Ginecología y obstetricia'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno (147 en CABA)'],
+      hours: 'Guardia 24hs los 365 días · Consultorios: L a V (con turno)',
+      notes: '',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+
+    /* ============ Más hospitales de PBA (Regiones Sanitarias VI, VII, XI y XII) ============ */
+    {
+      id: 'ps-50',
+      name: 'Hospital Interzonal General de Agudos "Prof. Dr. Rodolfo Rossi"',
+      type: 'HOSPITAL', zone: 'La Plata',
+      address: 'Calle 37 e/ 117 y 118 N° 183, La Plata (1900)',
+      phone: '0221-482-8821 / 424-7598',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Cardiología','Oncología','Terapia intensiva','Diagnóstico por imágenes'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Hospital de alta complejidad de adultos, dependiente del Ministerio de Salud de la Provincia.',
+      source: 'Ministerio de Salud PBA · ms.gba.gov.ar/sitios/hrossi'
+    },
+    {
+      id: 'ps-51',
+      name: 'Hospital Zonal General de Agudos "Dr. Horacio Cestino"',
+      type: 'HOSPITAL', zone: 'Ensenada',
+      address: 'San Martín y E.E.U.U. S/N (San Martín 350), Ensenada (1925)',
+      phone: '0221-469-1255 / 469-1041',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Pediatría','Traumatología','Laboratorio'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: '',
+      source: 'Ministerio de Salud PBA · gba.gob.ar (Región Sanitaria XI)'
+    },
+    {
+      id: 'ps-52',
+      name: 'Hospital Interzonal General de Agudos "Evita"',
+      type: 'HOSPITAL', zone: 'Lanús',
+      address: 'Río de Janeiro N° 1910, Lanús (1826)',
+      phone: '011-4241-6122 · Turnos 0800-222-3848 / 011-4225-8523',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Pediatría','Ginecología y obstetricia','Traumatología'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Turnos de consultorio: 0800-222-3848 (de 8 a 13hs)'],
+      hours: 'Guardia 24hs · Turnos de consultorio: L a V 8 a 13hs',
+      notes: 'Atiende sin costo a afiliados con obra social o sin cobertura.',
+      source: 'Ministerio de Salud PBA · gba.gob.ar (Región Sanitaria VI)'
+    },
+    {
+      id: 'ps-53',
+      name: 'Hospital Interzonal General de Agudos "Dr. Diego Paroissien"',
+      type: 'HOSPITAL', zone: 'La Matanza',
+      address: 'Brig. Juan Manuel de Rosas N° 5975, Isidro Casanova, La Matanza (1765)',
+      phone: '011-4669-3440 / 4466-1200',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Pediatría','Traumatología','Diagnóstico por imágenes'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Hospital de referencia de la Región Sanitaria XII (La Matanza).',
+      source: 'Ministerio de Salud PBA · ms.gba.gov.ar/sitios/hparoissien'
+    },
+    {
+      id: 'ps-54',
+      name: 'Hospital Zonal General de Agudos "Héroes de Malvinas"',
+      type: 'HOSPITAL', zone: 'Merlo',
+      address: 'Av. Dr. Ricardo Balbín N° 1910, Merlo (1722)',
+      phone: '0220-485-9322 / 483-1777',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Pediatría','Traumatología','Maternidad'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Hospital zonal de la Región Sanitaria VII.',
+      source: 'Ministerio de Salud PBA · gba.gob.ar (Región Sanitaria VII)'
+    },
+    {
+      id: 'ps-55',
+      name: 'Hospital Zonal General de Agudos "Mariano y Luciano de la Vega"',
+      type: 'HOSPITAL', zone: 'Moreno',
+      address: 'Av. del Libertador N° 710, Moreno (1744)',
+      phone: '0237-462-0038 / 462-0039',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Guardia 24hs','Clínica médica','Cirugía','Pediatría','Traumatología','Ginecología y obstetricia'],
+      requisitos: ['Guardia: atención de urgencia sin cargo','Consultorios externos: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Hospital zonal de la Región Sanitaria VII.',
+      source: 'Ministerio de Salud PBA · gba.gob.ar (Región Sanitaria VII)'
+    },
+
+    /* ============ Obras sociales: sedes y delegaciones de trámites ============ */
+    {
+      id: 'ps-56',
+      name: 'IOMA · Delegación Regional La Plata',
+      type: 'OBRA SOCIAL', zone: 'La Plata',
+      address: 'Calle 7 N° 470 e/ 41 y 42, La Plata (1900)',
+      phone: '0221-489-6218 / 425-9275',
+      guardia: false, guardia24: false, waitLevel: 'baja',
+      coverage: ['IOMA'],
+      specialties: ['Trámites y afiliaciones','Autorizaciones médicas','Cartilla prestacional','Reintegros'],
+      requisitos: ['Atender con DNI y credencial de IOMA','Algunos trámites requieren turno previo'],
+      hours: 'L a V de 8:30 a 15hs',
+      notes: 'Delegación de IOMA (obra social de los empleados de la Provincia de Buenos Aires).',
+      source: 'IOMA · ioma.gba.gob.ar'
+    },
+    {
+      id: 'ps-57',
+      name: 'IOMA · Delegación San Martín',
+      type: 'OBRA SOCIAL', zone: 'San Martín',
+      address: 'Yapeyú N° 1704, Gral. San Martín (1650)',
+      phone: '5197-7418 / 5197-7370 / 4713-5145',
+      guardia: false, guardia24: false, waitLevel: 'baja',
+      coverage: ['IOMA'],
+      specialties: ['Trámites y afiliaciones','Autorizaciones médicas','Cartilla prestacional','Reintegros'],
+      requisitos: ['Atender con DNI y credencial de IOMA','Algunos trámites requieren turno previo'],
+      hours: 'L a V de 8 a 14hs',
+      notes: 'Delegación de IOMA para vecinos de San Martín y la zona norte del conurbano.',
+      source: 'IOMA · ioma.gba.gob.ar'
+    },
+    {
+      id: 'ps-58',
+      name: 'PAMI · Agencia Lomas de Zamora',
+      type: 'OBRA SOCIAL', zone: 'Lomas de Zamora',
+      address: 'Av. Adolfo Alsina N° 1923, Lomas de Zamora (1832)',
+      phone: '138 (PAMI) · 0800-222-7264 (PAMI Escucha)',
+      guardia: false, guardia24: false, waitLevel: 'baja',
+      coverage: ['PAMI'],
+      specialties: ['Trámites y afiliaciones','Autorizaciones médicas','Asignación de prestadores','Recetas y medicamentos'],
+      requisitos: ['Atender con DNI y credencial de PAMI','Muchos trámites se pueden gestionar por teléfono o por la app'],
+      hours: 'L a V de 8 a 14hs',
+      notes: 'Agencia del INSSJP (PAMI) para jubilados y pensionados.',
+      source: 'PAMI · pami.org.ar'
+    },
+    {
+      id: 'ps-59',
+      name: 'OSDE · Sede Central (CABA)',
+      type: 'OBRA SOCIAL', zone: 'CABA · Retiro',
+      address: 'Av. Leandro N. Alem N° 1067, CABA (C1001)',
+      phone: '0800-555-6733 / 0810-555-6733',
+      guardia: false, guardia24: false, waitLevel: 'baja',
+      coverage: ['OSDE'],
+      specialties: ['Atención al afiliado','Cartilla de prestadores','Autorizaciones','Trámites y planes'],
+      requisitos: ['Llevá DNI y credencial de OSDE','Muchos trámites se pueden hacer por la app Mi OSDE'],
+      hours: 'L a V (atención telefónica 0800-555-6733)',
+      notes: 'Casa central de OSDE. Para urgencias médicas usá la cartilla de prestadores.',
+      source: 'OSDE · osde.com.ar'
+    },
+
+    /* ============ Laboratorios y privados (ampliación) ============ */
+    {
+      id: 'ps-60',
+      name: 'Instituto Biológico "Dr. Tomás Perón"',
+      type: 'LABORATORIO', zone: 'La Plata',
+      address: 'Colectora Av. Antártida Argentina e/ 525 y 526, La Plata (1900)',
+      phone: '',
+      guardia: false, guardia24: false, waitLevel: 'baja',
+      coverage: ['PUBLICO'],
+      specialties: ['Análisis clínicos','Diagnóstico de enfermedades infectocontagiosas','Control de calidad','Ensayos microbiológicos'],
+      requisitos: ['Organismo provincial: algunos estudios requieren derivación','Llevá DNI y la orden médica'],
+      hours: 'L a V en horario de atención (confirmá antes de ir)',
+      notes: 'Organismo del Ministerio de Salud PBA, referencia en diagnóstico infectocontagioso y control de calidad.',
+      source: 'Ministerio de Salud PBA · institutobiologico.ms.gba.gov.ar'
+    },
+    {
+      id: 'ps-61',
+      name: 'Galeno · Centro Médico Trinidad Barrio Norte',
+      type: 'PRIVADO', zone: 'CABA · Barrio Norte',
+      address: 'Av. Córdoba N° 1712, CABA (C1120)',
+      phone: '0810-777-2583 (opción 4)',
+      guardia: false, guardia24: false, waitLevel: 'baja',
+      coverage: ['GALENO','PARTICULAR'],
+      specialties: ['Clínica médica','Consultorios con especialistas','Diagnóstico por imágenes','Laboratorio'],
+      requisitos: ['Atender con turno previo (0810-777-2583)','Llevá DNI y credencial de Galeno si sos afiliado'],
+      hours: 'Call center: L a V de 8 a 18hs',
+      notes: 'Centro médico ambulatorio de Galeno. Para urgencias consultá otra opción.',
+      source: 'Galeno · galeno.com.ar'
+    },
+
+    /* ============ Hospitales especializados de CABA (GCBA) ============ */
+    {
+      id: 'ps-62',
+      name: 'Hospital de Pediatría "Prof. Dr. Juan P. Garrahan"',
+      type: 'HOSPITAL', zone: 'CABA · Parque Patricios',
+      address: 'Combate de los Pozos 1881, CABA (C1245AAM)',
+      phone: '(011) 4122-6211',
+      guardia: true, guardia24: true, waitLevel: 'alta',
+      coverage: ['PUBLICO'],
+      specialties: ['Pediatría de alta complejidad','Guardia 24hs','Cirugía pediátrica','Oncología y hematología pediátrica','Neonatología','Cardiología pediátrica','Trasplantes'],
+      requisitos: ['Atención pediátrica (niños y adolescentes)','Consultorios: con turno y derivación','Guardia por urgencias pediátricas'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Hospital pediátrico de alta complejidad de referencia nacional. Ingreso de pacientes por Pichincha 1890.',
+      source: 'GCBA · garrahan.gov.ar'
+    },
+    {
+      id: 'ps-63',
+      name: 'Hospital General de Niños "Dr. Ricardo Gutiérrez"',
+      type: 'HOSPITAL', zone: 'CABA · Recoleta',
+      address: 'Gallo 1330, CABA (C1425EFD)',
+      phone: '(011) 4962-9247 / 9248',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Pediatría','Guardia 24hs','Clínica pediátrica','Cirugía infantil','Infectología','Salud mental'],
+      requisitos: ['Atención pediátrica','Consultorios: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Uno de los hospitales pediátricos de referencia de la Ciudad.',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-64',
+      name: 'Hospital General de Niños "Dr. Pedro de Elizalde" (Casa Cuna)',
+      type: 'HOSPITAL', zone: 'CABA · Barracas / Constitución',
+      address: 'Manuel A. Montes de Oca 40, CABA (C1270AAN)',
+      phone: '4363-2100 al 2200 · Turnos: 147 (CABA) / 4363-2110',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Pediatría','Guardia 24hs','Clínica pediátrica','Cirugía infantil','Neonatología','Salud mental'],
+      requisitos: ['Atención pediátrica','Turnos por 147 (CABA) o al 4363-2110'],
+      hours: 'Guardia 24hs (4300-2115) · Consultorios: L a V (con turno)',
+      notes: 'Hospital pediátrico histórico (ex Casa Cuna).',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-65',
+      name: 'Hospital de Infecciosas "Dr. Francisco Javier Muñiz"',
+      type: 'HOSPITAL', zone: 'CABA · Parque Patricios',
+      address: 'Uspallata 2272, CABA (C1282AEN)',
+      phone: '4304-8794 · Guardia: 4304-5555',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Infectología','Guardia 24hs','Clínica médica','VIH / ITS','Tuberculosis','Vacunatorio'],
+      requisitos: ['Atención de adultos','Consultorios: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Hospital de referencia en enfermedades infectocontagiosas.',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-66',
+      name: 'Instituto de Oncología "Ángel H. Roffo" (UBA)',
+      type: 'HOSPITAL', zone: 'CABA · Agronomía',
+      address: 'Av. San Martín 5481, CABA (C1417DTB)',
+      phone: 'Turnos: 011-4580-2800',
+      guardia: false, guardia24: false, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Oncología','Diagnóstico y tratamiento del cáncer','Cirugía oncológica','Radioterapia','Quimioterapia','Diagnóstico por imágenes'],
+      requisitos: ['Atención con turno y derivación médica','Llevá DNI y estudios previos'],
+      hours: 'Consultorios: L a V (con turno)',
+      notes: 'Instituto universitario de oncología dependiente de la UBA.',
+      source: 'UBA · roffo.uba.ar'
+    },
+    {
+      id: 'ps-67',
+      name: 'Hospital Oftalmológico "Dr. Pedro Lagleyze"',
+      type: 'HOSPITAL', zone: 'CABA · Villa General Mitre',
+      address: 'Av. Juan B. Justo 4151, CABA (C1416ABE)',
+      phone: 'Conmutador: 4588-6000 · Guardia: 4588-6043',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Oftalmología','Guardia oftalmológica 24hs','Cirugía ocular','Consultorios especializados'],
+      requisitos: ['Consultorios: con turno previo','Guardia por urgencias oftalmológicas'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Hospital monovalente de oftalmología.',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-68',
+      name: 'Hospital Oftalmológico "Santa Lucía"',
+      type: 'HOSPITAL', zone: 'CABA · San Cristóbal',
+      address: 'Av. San Juan 2021, CABA (C1232AAC)',
+      phone: '4127-3100 / 4941-5555 · Turnos: 4308-3252',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Oftalmología','Guardia oftalmológica 24hs','Cirugía ocular','Consultorios especializados'],
+      requisitos: ['Consultorios: con turno previo','Guardia por urgencias oftalmológicas'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Hospital monovalente de oftalmología.',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-69',
+      name: 'Hospital Municipal de Oncología "Marie Curie"',
+      type: 'HOSPITAL', zone: 'CABA · Caballito',
+      address: 'Av. Patricias Argentinas 750, CABA (C1405CAE)',
+      phone: '4982-1731 / 1831 · Guardia: 4982-9725',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Oncología','Guardia 24hs','Quimioterapia','Cuidados paliativos','Diagnóstico por imágenes'],
+      requisitos: ['Atención con turno y derivación médica','Llevá DNI y estudios previos'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Hospital municipal de oncología.',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-70',
+      name: 'Instituto de Quemados "Dr. Arturo U. Illia"',
+      type: 'HOSPITAL', zone: 'CABA · Caballito',
+      address: 'Av. Pedro Goyena 369, CABA (C1424BSD)',
+      phone: '4923-3022 · Guardia: 4923-4082',
+      guardia: true, guardia24: true, waitLevel: 'alta',
+      coverage: ['PUBLICO'],
+      specialties: ['Tratamiento del paciente quemado','Guardia 24hs','Cirugía reconstructiva','Rehabilitación'],
+      requisitos: ['Atención de urgencias por quemaduras','Consultorios: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Centro de referencia en tratamiento de quemaduras.',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    },
+    {
+      id: 'ps-71',
+      name: 'Hospital Infanto Juvenil "Dra. Carolina Tobar García"',
+      type: 'HOSPITAL', zone: 'CABA · Barracas',
+      address: 'Dr. Ramón Carrillo 315, CABA (C1275AHG)',
+      phone: '4305-6108 · Guardia: 4304-6666',
+      guardia: true, guardia24: true, waitLevel: 'media',
+      coverage: ['PUBLICO'],
+      specialties: ['Salud mental infanto-juvenil','Guardia 24hs','Psiquiatría infantil','Psicología','Hospital de día'],
+      requisitos: ['Atención hasta los 18 años','Consultorios: con turno previo'],
+      hours: 'Guardia 24hs · Consultorios: L a V (con turno)',
+      notes: 'Hospital monovalente de salud mental para niños y adolescentes (hasta 18 años).',
+      source: 'GCBA · buenosaires.gob.ar/salud'
+    }
+  ];
+
+  // Feed comunitario inicial (reportes de vecinos)
+  const SEED_REPORTS = {
+    'ps-01': [
+      { author: 'Vecina anónima', wait: '2 a 4 horas', text: 'Guardia de adultos con mucha espera. Con constancia avanza.', time: Date.now() - 1000*60*95 },
+      { author: 'Vecino', wait: '1 a 2 horas', text: 'A las 23hs estuvo más tranquilo y entré en 1 hora.', time: Date.now() - 1000*60*60*20 }
+    ]
+  };
+
+  /* ============ 2. ESTADO Y PERSISTENCIA ============ */
+  const STORE = {
+    get(key, fallback) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } },
+    set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} },
+    del(key) { try { localStorage.removeItem(key); } catch {} }
+  };
+
+  const K = { favs:'ps_favs', docs:'ps_docs', reports:'ps_reports', added:'ps_centers', profile:'ps_profile', senior:'ps_senior', sort:'ps_sort', onboarded:'ps_onboarded', theme:'ps_theme' };
+
+  const DEFAULT_PROFILE = { name: 'Agustín Aguirre', dni: '30.000.000', blood: 'O+', coverage: 'IOMA', affiliate: '0000-0000', emergency: 'Familia · 011-5555-0000' };
+
+  const state = {
+    query: '',
+    coverage: 'TODAS',
+    type: 'TODOS',
+    tab: 'inicio',
+    sort:      STORE.get(K.sort, 'guardia'),
+    onboarded: STORE.get(K.onboarded, false),
+    geo:       null,
+    geoStatus: 'idle',
+    favs:      STORE.get(K.favs, ['ps-01']),
+    docs:      STORE.get(K.docs, [
+      { id: 'd1', title: 'Orden de laboratorio', detail: 'Hospital Mi Pueblo · Hemograma completo', due: plusDays(12) },
+      { id: 'd2', title: 'Receta de medicación crónica', detail: 'CAPS Salita Villa Mónica', due: plusDays(-2) }
+    ]),
+    reports:   STORE.get(K.reports, SEED_REPORTS),
+    added:     STORE.get(K.added, []),
+    profile:   Object.assign({}, DEFAULT_PROFILE, STORE.get(K.profile, {})),
+    senior:    STORE.get(K.senior, false),
+    theme:     STORE.get(K.theme, 'system')
+  };
+
+  function allCenters() { return state.added.concat(CENTERS); }
+
+  /* ============ 3. UTILIDADES ============ */
+  function plusDays(n) { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0,10); }
+  function esc(str) { return String(str == null ? '' : str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+  function norm(str) { return String(str).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function daysUntil(dateStr) {
+    if (!dateStr) return null;
+    const d = new Date(dateStr + 'T00:00:00');
+    if (isNaN(d)) return null;
+    return Math.ceil((d - new Date().setHours(0,0,0,0)) / 86400000);
+  }
+  function timeAgo(ts) {
+    const min = Math.round((Date.now() - ts) / 60000);
+    if (min < 1) return 'ahora';
+    if (min < 60) return `hace ${min} min`;
+    const h = Math.round(min / 60);
+    if (h < 24) return `hace ${h} h`;
+    return `hace ${Math.round(h / 24)} d`;
+  }
+  function highlight(str, q) {
+    const safe = esc(str);
+    if (!q) return safe;
+    try {
+      const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
+      return safe.replace(re, '<mark class="bg-amber-200/70 rounded px-0.5">$1</mark>');
+    } catch { return safe; }
+  }
+  const waitMeta = {
+    alta:  { label: 'Demora Alta',  cls: 'bg-amber-100 text-amber-800', dot: 'bg-amber-500 animate-ping' },
+    media: { label: 'Demora Media', cls: 'bg-yellow-100 text-yellow-800', dot: 'bg-yellow-500' },
+    baja:  { label: 'Demora Baja',  cls: 'bg-emerald-100 text-emerald-800', dot: 'bg-emerald-500' }
+  };
+
+  /* ============ 4. RENDER ============ */
+  // --- Distancia y geolocalización ---
+  function coordsOf(id) { return COORDS[id] || null; }
+  function distanceKm(lat1, lng1, lat2, lng2) {
+    const R = 6371, rad = d => d * Math.PI / 180;
+    const dLat = rad(lat2 - lat1), dLng = rad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+  function fmtDistance(km) { return km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(km < 10 ? 1 : 0) + ' km'; }
+  function centerDistance(c) {
+    if (!state.geo) return null;
+    const p = coordsOf(c.id);
+    return p ? distanceKm(state.geo.lat, state.geo.lng, p[0], p[1]) : null;
+  }
+
+  function getFilteredCenters() {
+    const q = norm(state.query.trim());
+    const list = allCenters().filter(c => {
+      if (state.coverage !== 'TODAS' && !c.coverage.includes(state.coverage)) return false;
+      if (state.type !== 'TODOS' && c.type !== state.type) return false;
+      if (!q) return true;
+      const hay = norm([c.name, c.zone, c.address, (c.specialties || []).join(' '), (c.coverage || []).join(' ')].join(' '));
+      return hay.includes(q);
+    });
+    if (state.sort === 'cerca' && state.geo) {
+      return list.sort((a, b) => {
+        const da = centerDistance(a), db = centerDistance(b);
+        if (da === null && db === null) return 0;
+        if (da === null) return 1;
+        if (db === null) return -1;
+        return da - db;
+      });
+    }
+    if (state.sort === 'nombre') return list.sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    if (state.sort === 'zona')   return list.sort((a, b) => (a.zone || '').localeCompare(b.zone || '', 'es') || a.name.localeCompare(b.name, 'es'));
+    return list.sort((a, b) => (b.guardia24 ? 1 : 0) - (a.guardia24 ? 1 : 0));
+  }
+
+  function centerCard(c, q) {
+    const t = TYPE_META[c.type] || TYPE_META.CAPS;
+    const fav = state.favs.includes(c.id);
+    const w = waitMeta[c.waitLevel];
+    const dist = centerDistance(c);
+    const chips = (c.specialties || []).slice(0, 4).map(s =>
+      `<span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-md border border-slate-200">${esc(s)}</span>`).join('');
+    const extra = (c.specialties || []).length > 4
+      ? `<span class="text-[10px] text-slate-400 self-center">+${c.specialties.length - 4}</span>` : '';
+    return `
+    <article class="lift bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-3.5 space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 mb-1 flex-wrap">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${t.badge}"><i class="fa-solid ${t.icon} mr-1"></i>${t.label}</span>
+              ${c.guardia24 ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200">Guardia 24hs</span>' : ''}
+            </div>
+            <h3 class="font-bold text-slate-900 text-sm leading-snug">${highlight(c.name, q)}</h3>
+            <p class="text-xs text-slate-500 mt-0.5"><i class="fa-solid fa-location-dot text-brand-600"></i> ${highlight(c.address || c.zone, q)}</p>
+          </div>
+          <button onclick="toggleFav('${c.id}')" aria-label="${fav ? 'Quitar de guardados' : 'Guardar centro'}" aria-pressed="${fav}" class="p-1.5 rounded-lg ${fav ? 'text-brand-600 bg-brand-50' : 'text-slate-300 hover:text-brand-600 hover:bg-brand-50'} transition">
+            <i class="fa-${fav ? 'solid' : 'regular'} fa-bookmark"></i>
+          </button>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] flex-wrap">
+          <span class="text-slate-400 font-semibold"><i class="fa-solid fa-map-pin"></i> ${esc(c.zone)}</span>
+          ${dist !== null ? `<span class="inline-flex items-center gap-1 font-bold bg-sky-100 text-sky-700 px-2 py-0.5 rounded-full"><i class="fa-solid fa-location-crosshairs"></i>${fmtDistance(dist)}</span>` : ''}
+          ${w ? `<span class="inline-flex items-center gap-1 font-bold ${w.cls} px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full ${w.dot}"></span>${w.label}</span>` : ''}
+        </div>
+        <div class="flex flex-wrap gap-1">${chips}${extra}</div>
+        <div class="flex gap-2 pt-0.5">
+          <button onclick="openCenterModal('${c.id}')" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-medium text-xs py-2 rounded-xl transition">Ver ficha completa</button>
+          ${(c.address || c.zone) ? `<button onclick="openMaps('${c.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs px-3 py-2 rounded-xl transition" aria-label="Cómo llegar"><i class="fa-solid fa-diamond-turn-right text-medical-accent"></i></button>` : ''}
+          ${c.phone ? `<button onclick="handleCallCenter('${esc(c.phone)}', '${esc(c.name)}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs px-3 py-2 rounded-xl transition" aria-label="Llamar"><i class="fa-solid fa-phone text-brand-600"></i></button>` : ''}
+          <button onclick="shareCenter('${c.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs px-3 py-2 rounded-xl transition" aria-label="Compartir"><i class="fa-solid fa-share-nodes text-slate-500"></i></button>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function renderCenters() {
+    const q = state.query.trim();
+    const list = getFilteredCenters();
+    const el = document.getElementById('centersList');
+    document.getElementById('resultsCount').innerHTML = list.length
+      ? `<i class="fa-solid fa-circle-check text-brand-600"></i> ${list.length} centro${list.length !== 1 ? 's' : ''} encontrado${list.length !== 1 ? 's' : ''}`
+      : 'Sin resultados';
+    el.innerHTML = list.length
+      ? list.map(c => centerCard(c, q)).join('')
+      : `<div class="bg-white border border-dashed border-slate-300 rounded-2xl p-6 text-center space-y-2">
+           <i class="fa-solid fa-magnifying-glass-location text-2xl text-slate-300"></i>
+           <p class="text-sm font-semibold text-slate-600">No encontramos centros con esos filtros</p>
+           <p class="text-xs text-slate-400">Probá con otra zona, cobertura o borrá la búsqueda.</p>
+           <button onclick="clearFilters()" class="mt-1 text-xs font-bold text-brand-700 underline">Limpiar filtros</button>
+         </div>`;
+  }
+
+  function renderFilterChips() {
+    document.getElementById('coverageChips').innerHTML = COVERAGES.map(c => {
+      const active = state.coverage === c.key;
+      return `<button onclick="setFilterCoverage('${c.key}')" class="text-xs font-medium px-3 py-1 rounded-full border transition whitespace-nowrap ${active ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-700 border-slate-300 hover:border-brand-500'}">${c.label}</button>`;
+    }).join('');
+    document.getElementById('typeChips').innerHTML = TYPES.map(t => {
+      const active = state.type === t.key;
+      return `<button onclick="setFilterType('${t.key}')" class="text-xs font-medium px-3 py-1 rounded-full border transition whitespace-nowrap ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300 hover:border-slate-500'}">${t.label}</button>`;
+    }).join('');
+  }
+
+  function renderGuardias() {
+    const hero = CENTERS.find(c => c.id === 'ps-01');
+    const w = waitMeta[hero.waitLevel];
+    const feed = (state.reports[hero.id] || []).slice(0, 3);
+    document.getElementById('featuredGuardia').innerHTML = `
+      <div class="flex justify-between items-start">
+        <div class="min-w-0">
+          <span class="bg-rose-100 text-rose-800 text-[10px] font-bold px-2 py-0.5 rounded-full">GUARDIA GENERAL 24 HS</span>
+          <h3 class="font-bold text-slate-900 text-base mt-1">${esc(hero.name)}</h3>
+          <p class="text-xs text-slate-500"><i class="fa-solid fa-location-dot text-rose-500"></i> ${esc(hero.address)}</p>
+        </div>
+        <span class="inline-flex items-center gap-1 text-[11px] font-bold ${w.cls} px-2 py-0.5 rounded-full whitespace-nowrap">
+          <span class="w-2 h-2 rounded-full ${w.dot}"></span> ${w.label}
+        </span>
+      </div>
+      <div class="bg-slate-50 p-2.5 rounded-xl text-xs space-y-1.5 border border-slate-200">
+        <div class="flex justify-between text-slate-700 font-medium">
+          <span>⏱️ Tiempo est. de espera:</span>
+          <span class="font-bold text-rose-700">2h 45min (Guardia adultos)</span>
+        </div>
+        <div class="flex justify-between text-slate-700 font-medium">
+          <span>📋 Requisito en ventanilla:</span>
+          <span class="font-bold text-slate-800">DNI Físico Obligatorio</span>
+        </div>
+        <div class="text-[11px] text-slate-500 bg-amber-50 p-2 rounded-lg border border-amber-200 text-amber-900 mt-1">
+          <strong>⚠️ Requisito para Consultorio Externo:</strong> Debés presentar orden de derivación firmada por un CAPS (Salita) previa.
+        </div>
+      </div>
+      <div class="border-t border-slate-100 pt-2.5 space-y-2">
+        <div class="flex justify-between items-center text-xs">
+          <span class="font-semibold text-slate-700">👥 Estado reportado por vecinos:</span>
+          <button onclick="openStatusReportModal('${esc(hero.name)}', '${hero.id}')" class="text-brand-700 hover:text-brand-800 font-bold text-xs flex items-center gap-1 bg-brand-50 px-2 py-1 rounded-lg">
+            <i class="fa-solid fa-plus-circle"></i> Reportar estado
+          </button>
+        </div>
+        <div class="space-y-1.5">
+          ${feed.length ? feed.map(r => `
+            <div class="bg-slate-50 rounded-lg p-2 border border-slate-200 text-[11px]">
+              <div class="flex justify-between text-slate-500 font-semibold mb-0.5">
+                <span><i class="fa-solid fa-user-circle"></i> ${esc(r.author)}</span>
+                <span>${timeAgo(r.time)}</span>
+              </div>
+              <p class="text-slate-700">⏱️ ${esc(r.wait)}${r.text ? ' · ' + esc(r.text) : ''}</p>
+            </div>`).join('')
+          : '<p class="text-[11px] text-slate-400 italic">Todavía no hay reportes de vecinos. ¡Sé el primero!</p>'}
+        </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="openCenterModal('${hero.id}')" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-medium text-xs py-2.5 rounded-xl transition"> Ver Requisitos y Ficha </button>
+        <button onclick="handleCallCenter('${esc(hero.phone)}', '${esc(hero.name)}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs px-3 py-2.5 rounded-xl transition flex items-center justify-center gap-1">
+          <i class="fa-solid fa-phone text-brand-600"></i> <span>Llamar</span>
+        </button>
+      </div>`;
+
+    const barrio = allCenters().filter(c => c.type === 'CAPS' || c.type === 'UPA');
+    document.getElementById('barrioList').innerHTML = barrio.map(c => {
+      const t = TYPE_META[c.type];
+      return `
+      <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-brand-700 flex items-center justify-center flex-shrink-0"><i class="fa-solid ${t.icon}"></i></div>
+        <div class="min-w-0 flex-1">
+          <h4 class="text-xs font-bold text-slate-900 truncate">${esc(c.name)}</h4>
+          <p class="text-[11px] text-slate-500 truncate"><i class="fa-solid fa-location-dot"></i> ${esc(c.address || c.zone)}</p>
+          <p class="text-[11px] text-slate-400 truncate">${esc(c.hours)}</p>
+        </div>
+        <button onclick="openCenterModal('${c.id}')" class="text-brand-700 text-lg p-1" aria-label="Ver ficha"><i class="fa-solid fa-chevron-right"></i></button>
+      </div>`;
+    }).join('');
+  }
+
+  function renderCarpeta() {
+    // Avisos de vencimiento
+    const alerts = [];
+    state.docs.forEach(d => {
+      const days = daysUntil(d.due);
+      if (days !== null && days <= 7) {
+        alerts.push(`<div class="bg-${days < 0 ? 'rose' : 'amber'}-50 border border-${days < 0 ? 'rose' : 'amber'}-200 rounded-2xl p-3 text-xs ${days < 0 ? 'text-rose-900' : 'text-amber-900'} flex gap-2">
+          <i class="fa-solid ${days < 0 ? 'fa-circle-exclamation text-rose-500' : 'fa-triangle-exclamation text-amber-500'} mt-0.5"></i>
+          <span><strong>${esc(d.title)}</strong> ${days < 0 ? 'venció hace ' + Math.abs(days) + ' día(s)' : 'vence en ' + days + ' día(s)'} (${esc(d.due)}).</span></div>`);
+      }
+    });
+    document.getElementById('carpetaAlerts').innerHTML = alerts.join('');
+
+    // Favoritos
+    const favs = allCenters().filter(c => state.favs.includes(c.id));
+    document.getElementById('favList').innerHTML = favs.length ? favs.map(c => {
+      const t = TYPE_META[c.type];
+      return `
+      <div class="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 transition">
+        <div class="w-8 h-8 rounded-lg bg-brand-50 text-brand-700 flex items-center justify-center flex-shrink-0"><i class="fa-solid ${t.icon} text-xs"></i></div>
+        <div class="min-w-0 flex-1">
+          <h4 class="text-xs font-bold text-slate-900 truncate">${esc(c.name)}</h4>
+          <p class="text-[11px] text-slate-500 truncate">${esc(c.zone)} · ${t.label}</p>
+        </div>
+        <button onclick="openCenterModal('${c.id}')" class="text-slate-400 hover:text-brand-700 p-1" aria-label="Ver"><i class="fa-solid fa-chevron-right"></i></button>
+        <button onclick="toggleFav('${c.id}')" class="text-slate-300 hover:text-rose-500 p-1" aria-label="Quitar"><i class="fa-solid fa-bookmark"></i></button>
+      </div>`;
+    }).join('') : `<div class="text-center py-3 space-y-1">
+        <i class="fa-regular fa-bookmark text-xl text-slate-300"></i>
+        <p class="text-xs text-slate-500 font-medium">Todavía no guardaste centros</p>
+        <p class="text-[11px] text-slate-400">Tocá el marcador en cualquier ficha para tenerla acá.</p>
+      </div>`;
+
+    // Trámites
+    document.getElementById('docsList').innerHTML = state.docs.length ? state.docs
+      .slice().sort((a, b) => (a.due || '9999') .localeCompare(b.due || '9999'))
+      .map(d => {
+        const days = daysUntil(d.due);
+        let badge = '';
+        if (days !== null) {
+          const cls = days < 0 ? 'bg-rose-100 text-rose-700' : days <= 7 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600';
+          badge = `<span class="text-[10px] font-bold ${cls} px-2 py-0.5 rounded-full">${days < 0 ? 'Vencido' : days === 0 ? 'Vence hoy' : 'En ' + days + ' d'}</span>`;
+        }
+        return `
+        <div class="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200">
+          <div class="min-w-0 flex-1">
+            <h4 class="text-xs font-bold text-slate-900 truncate">${esc(d.title)}</h4>
+            ${d.detail ? `<p class="text-[11px] text-slate-500 truncate">${esc(d.detail)}</p>` : ''}
+            ${d.due ? `<p class="text-[10px] text-slate-400">Vence: ${esc(d.due)}</p>` : ''}
+          </div>
+          ${badge}
+          <button onclick="removeDoc('${d.id}')" class="text-slate-300 hover:text-rose-500 p-1" aria-label="Eliminar"><i class="fa-solid fa-trash-can text-xs"></i></button>
+        </div>`;
+      }).join('') : `<div class="text-center py-3 space-y-1">
+        <i class="fa-regular fa-file-lines text-xl text-slate-300"></i>
+        <p class="text-xs text-slate-500 font-medium">No cargaste trámites todavía</p>
+        <p class="text-[11px] text-slate-400">Usá el botón "Trámite" para sumar órdenes, recetas o estudios.</p>
+      </div>`;
+
+    // Badge de la nav
+    const pend = state.docs.filter(d => { const n = daysUntil(d.due); return n !== null && n <= 7; }).length;
+    document.getElementById('navCarpetaBadge').classList.toggle('hidden', pend === 0);
+    document.getElementById('notifDot').classList.toggle('hidden', pend === 0);
+  }
+
+  function renderPerfil() {
+    const p = state.profile;
+    document.getElementById('carnetCard').innerHTML = `
+      <div class="bg-gradient-to-br from-brand-700 via-brand-600 to-medical-teal text-white rounded-2xl p-4 shadow-md space-y-3 relative overflow-hidden">
+        <i class="fa-solid fa-heart-pulse absolute -right-3 -bottom-3 text-7xl text-white/10"></i>
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-100">Carnet Digital · PuntoSalud</span>
+          <i class="fa-solid fa-id-card text-lg text-emerald-200"></i>
+        </div>
+        <div>
+          <p class="text-[10px] text-emerald-100 uppercase tracking-wider">Titular</p>
+          <p class="text-lg font-bold leading-tight">${esc(p.name) || 'Completá tus datos'}</p>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <div><p class="text-[10px] text-emerald-100">DNI</p><p class="font-semibold">${esc(p.dni) || '—'}</p></div>
+          <div><p class="text-[10px] text-emerald-100">Cobertura</p><p class="font-semibold">${esc(p.coverage) || '—'}</p></div>
+          <div><p class="text-[10px] text-emerald-100">Grupo</p><p class="font-semibold">${esc(p.blood) || '—'}</p></div>
+        </div>
+        <div class="flex items-center justify-between border-t border-white/20 pt-2 text-[11px]">
+          <span class="text-emerald-100">N° afiliado: <strong>${esc(p.affiliate) || '—'}</strong></span>
+          <span class="text-emerald-100">Emergencia: ${esc(p.emergency) || '—'}</span>
+        </div>
+      </div>`;
+    const form = document.getElementById('profileForm');
+    ['name','dni','blood','coverage','affiliate','emergency'].forEach(f => { if (form[f]) form[f].value = p[f] || ''; });
+  }
+
+  function renderInicio() {
+    // Saludo según la hora y el nombre del perfil
+    const h = new Date().getHours();
+    const saludo = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+    const first = (state.profile.name || '').trim().split(' ')[0];
+    document.getElementById('homeGreeting').textContent = `${saludo}${first ? ', ' + first : ''} 👋`;
+
+    // Números de emergencia (accesos directos)
+    document.getElementById('emergencyQuick').innerHTML = EMERGENCY.map(e => `
+      <a href="tel:${e.num}" class="flex flex-col items-center gap-0.5 ${e.card} border rounded-xl py-2.5 transition active:scale-95" aria-label="Llamar al ${e.num}">
+        <i class="fa-solid ${e.icon} ${e.ic} text-lg"></i>
+        <span class="text-sm font-extrabold ${e.numCls}">${e.num}</span>
+        <span class="text-[9px] ${e.lbl} text-center leading-tight px-1">${e.label}</span>
+      </a>`).join('');
+
+    // Últimos reportes de la comunidad (de todos los centros)
+    const feed = [];
+    Object.keys(state.reports).forEach(cid => {
+      (state.reports[cid] || []).forEach(r => feed.push(Object.assign({ cid }, r)));
+    });
+    feed.sort((a, b) => b.time - a.time);
+    const top = feed.slice(0, 3);
+    document.getElementById('homeReports').innerHTML = top.length ? top.map(r => {
+      const c = findAllCenter(r.cid);
+      return `<button ${c ? `onclick="openCenterModal('${c.id}')"` : ''} class="w-full text-left bg-slate-50 hover:bg-slate-100 rounded-xl p-2.5 border border-slate-200 transition">
+        <div class="flex justify-between items-center gap-2 text-[11px] text-slate-500 font-semibold mb-0.5">
+          <span class="truncate"><i class="fa-solid fa-hospital text-brand-600"></i> ${esc(c ? c.name : 'Centro de salud')}</span>
+          <span class="whitespace-nowrap font-normal">${timeAgo(r.time)}</span>
+        </div>
+        <p class="text-[11px] text-slate-700">⏱️ ${esc(r.wait)}${r.text ? ' · ' + esc(r.text) : ''}</p>
+      </button>`;
+    }).join('') : `<p class="text-[11px] text-slate-400 italic py-1">Todavía no hay reportes. Entrá a la ficha de un centro y tocá "Reportar estado".</p>`;
+  }
+
+  function renderAll() {
+    renderInicio();
+    renderFilterChips();
+    renderCenters();
+    renderGuardias();
+    renderCarpeta();
+    renderPerfil();
+    document.getElementById('headerActiveCount').textContent = `${allCenters().length} centros en AMBA y PBA`;
+  }
+
+  /* ============ 5. INTERACCIÓN ============ */
+  // --- Tabs ---
+  function switchTab(tab) {
+    state.tab = tab;
+    ['inicio','buscar','guardias','carpeta','perfil'].forEach(t => {
+      document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+    });
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      const active = btn.dataset.nav === tab;
+      btn.classList.toggle('nav-active', active);
+      btn.classList.toggle('text-brand-700', active);
+      btn.classList.toggle('text-slate-400', !active);
+      btn.classList.toggle('hover:text-slate-600', !active);
+    });
+    document.getElementById('mainViewport').scrollTop = 0;
+    if (tab === 'carpeta') renderCarpeta();
+    if (tab === 'perfil') renderPerfil();
+  }
+
+  // --- Búsqueda y filtros ---
+  let searchTimer;
+  function onSearchInput() {
+    const val = document.getElementById('searchInput').value;
+    document.getElementById('clearSearchBtn').classList.toggle('hidden', !val);
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { state.query = val; renderCenters(); }, 120);
+  }
+  function clearSearch() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('clearSearchBtn').classList.add('hidden');
+    state.query = '';
+    renderCenters();
+  }
+  function quickZoneFilter(zone) {
+    state.query = zone;
+    const input = document.getElementById('searchInput');
+    input.value = zone;
+    document.getElementById('clearSearchBtn').classList.remove('hidden');
+    renderCenters();
+    input.focus();
+  }
+  function setFilterCoverage(key) { state.coverage = key; renderFilterChips(); renderCenters(); }
+  function setFilterType(key) { state.type = key; renderFilterChips(); renderCenters(); }
+  function clearFilters() {
+    state.query = ''; state.coverage = 'TODAS'; state.type = 'TODOS';
+    document.getElementById('searchInput').value = '';
+    document.getElementById('clearSearchBtn').classList.add('hidden');
+    renderFilterChips(); renderCenters();
+  }
+  function filterByUrgency(kind) {
+    switchTab('buscar');
+    state.query = '';
+    document.getElementById('searchInput').value = '';
+    if (kind === 'grave') { state.type = 'HOSPITAL'; state.coverage = 'TODAS'; showToast('Mostrando hospitales y guardias 24hs', 'info'); }
+    else { state.type = 'CAPS'; state.coverage = 'PUBLICO'; showToast('Mostrando salitas y CAPS públicos', 'info'); }
+    renderFilterChips(); renderCenters();
+  }
+  // Acceso rápido por tipo (desde Inicio)
+  function quickTypeFilter(type) {
+    switchTab('buscar');
+    state.query = ''; state.coverage = 'TODAS'; state.type = type;
+    document.getElementById('searchInput').value = '';
+    document.getElementById('clearSearchBtn').classList.add('hidden');
+    renderFilterChips(); renderCenters();
+    const t = TYPES.find(x => x.key === type);
+    showToast(`Mostrando: ${t ? t.label : type}`, 'info');
+  }
+  // Orden de resultados
+  function setSort(key) {
+    if (key === 'cerca' && !state.geo) { locateMe(); return; }
+    state.sort = key;
+    STORE.set(K.sort, key);
+    renderCenters();
+  }
+
+  // --- Cerca de mí (geolocalización) ---
+  function updateLocateBtn() {
+    const btn = document.getElementById('locateBtn');
+    const lbl = document.getElementById('locateBtnLabel');
+    if (!btn || !lbl) return;
+    if (state.geoStatus === 'loading') { btn.disabled = true; btn.classList.add('opacity-70'); lbl.textContent = 'Buscando tu ubicación…'; return; }
+    btn.disabled = false; btn.classList.remove('opacity-70');
+    if (state.geoStatus === 'ok') {
+      btn.classList.remove('bg-medical-accent'); btn.classList.add('bg-brand-600');
+      lbl.textContent = 'Ordenado por cercanía a tu ubicación';
+    } else {
+      btn.classList.add('bg-medical-accent'); btn.classList.remove('bg-brand-600');
+      lbl.textContent = 'Cerca de mí: ordenar por distancia';
+    }
+  }
+  function locateMe() {
+    if (!('geolocation' in navigator)) { showToast('Tu dispositivo no permite geolocalización', 'error'); return; }
+    state.geoStatus = 'loading'; updateLocateBtn();
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        state.geo = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        state.geoStatus = 'ok';
+        state.sort = 'cerca'; STORE.set(K.sort, 'cerca');
+        const sel = document.getElementById('sortSelect'); if (sel) sel.value = 'cerca';
+        updateLocateBtn(); renderCenters();
+        showToast('Centros ordenados por cercanía', 'success');
+      },
+      (err) => {
+        state.geoStatus = 'error'; updateLocateBtn();
+        showToast(err && err.code === 1 ? 'Permiso de ubicación denegado' : 'No pudimos obtener tu ubicación', 'error');
+      },
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+    );
+  }
+
+  // --- Favoritos ---
+  function toggleFav(id) {
+    const i = state.favs.indexOf(id);
+    if (i >= 0) { state.favs.splice(i, 1); showToast('Centro quitado de guardados', 'info'); }
+    else { state.favs.push(id); showToast('Centro guardado en Mi Carpeta', 'success'); }
+    STORE.set(K.favs, state.favs);
+    renderCenters(); renderCarpeta();
+  }
+
+  // --- Llamadas ---
+  function handleCallCenter(phone, name) {
+    const clean = String(phone).split('/')[0].trim().replace(/[^\d+]/g, '');
+    showToast(`Llamando a ${name}…`, 'info');
+    if (clean) window.location.href = 'tel:' + clean;
+  }
+
+  // --- Cómo llegar (Google Maps) ---
+  function openMaps(id) {
+    const c = findAllCenter(id);
+    if (!c) return;
+    const dest = `${c.address || c.zone || c.name}, Buenos Aires, Argentina`;
+    const url = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(dest);
+    showToast('Abriendo Google Maps…', 'info');
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  // --- Toasts ---
+  function showToast(message, type) {
+    const colors = { success: 'bg-brand-600', info: 'bg-slate-800', error: 'bg-rose-600', warn: 'bg-amber-600' };
+    const icons = { success: 'fa-circle-check', info: 'fa-circle-info', error: 'fa-circle-exclamation', warn: 'fa-triangle-exclamation' };
+    const t = type || 'info';
+    const el = document.createElement('div');
+    el.className = `toast-item ${colors[t]} text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 max-w-full`;
+    el.innerHTML = `<i class="fa-solid ${icons[t]}"></i><span>${esc(message)}</span>`;
+    const c = document.getElementById('toast-container');
+    c.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .25s'; setTimeout(() => el.remove(), 260); }, 2600);
+  }
+  function goToNotifications() {
+    const pend = state.docs.filter(d => { const n = daysUntil(d.due); return n !== null && n <= 7; }).length;
+    if (pend) { switchTab('carpeta'); showToast(`Tenés ${pend} aviso(s) de vencimiento en Mi Carpeta`, 'warn'); }
+    else showToast('No tenés avisos pendientes', 'info');
+  }
+
+  // --- Modales ---
+  let lastFocused = null;
+  function focusableIn(el) {
+    return Array.from(el.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+      .filter(n => !n.disabled && n.offsetParent !== null);
+  }
+  function openModal(id) {
+    const m = document.getElementById(id);
+    if (!m) return;
+    lastFocused = document.activeElement;
+    m.classList.add('is-open'); m.setAttribute('aria-hidden', 'false');
+    const f = focusableIn(m);
+    if (f.length) setTimeout(() => f[0].focus(), 60);
+  }
+  function closeModal(id) {
+    const m = document.getElementById(id);
+    if (!m) return;
+    m.classList.remove('is-open'); m.setAttribute('aria-hidden', 'true');
+    if (lastFocused && typeof lastFocused.focus === 'function') { try { lastFocused.focus(); } catch (e) {} }
+    lastFocused = null;
+  }
+  function trapFocus(e) {
+    if (e.key !== 'Tab') return;
+    const open = document.querySelector('.modal.is-open');
+    if (!open) return;
+    const f = focusableIn(open);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+  function findAllCenter(id) { return allCenters().find(c => c.id === id); }
+
+  function openCenterModal(id) {
+    const c = findAllCenter(id);
+    if (!c) return;
+    const t = TYPE_META[c.type] || TYPE_META.CAPS;
+    const fav = state.favs.includes(c.id);
+    const reports = (state.reports[c.id] || []).slice(0, 4);
+    document.getElementById('modalCenterBody').innerHTML = `
+      <div class="px-4 py-3 border-b border-slate-100 flex items-start justify-between gap-3 sticky top-0 bg-white z-10">
+        <div class="min-w-0">
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${t.badge}"><i class="fa-solid ${t.icon} mr-1"></i>${t.label}</span>
+          <h2 id="modalCenterTitle" class="font-bold text-slate-900 text-base mt-1 leading-snug">${esc(c.name)}</h2>
+          <p class="text-xs text-slate-500"><i class="fa-solid fa-location-dot text-brand-600"></i> ${esc(c.address || c.zone)}</p>
+        </div>
+        <button onclick="closeModal('modal-center')" class="text-slate-400 hover:text-slate-600 p-1 flex-shrink-0" aria-label="Cerrar"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <div class="p-4 space-y-3.5">
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200"><p class="text-[10px] text-slate-400 font-semibold uppercase">Zona</p><p class="font-semibold text-slate-800">${esc(c.zone)}</p></div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200"><p class="text-[10px] text-slate-400 font-semibold uppercase">Horario</p><p class="font-semibold text-slate-800">${esc(c.hours || '—')}</p></div>
+        </div>
+        ${(c.phone || c.address || c.zone) ? `<div class="grid ${(c.phone && (c.address || c.zone)) ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
+          ${c.phone ? `<button onclick="handleCallCenter('${esc(c.phone)}', '${esc(c.name)}')" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm py-2.5 rounded-xl transition flex items-center justify-center gap-2"><i class="fa-solid fa-phone"></i> Llamar</button>` : ''}
+          ${(c.address || c.zone) ? `<button onclick="openMaps('${c.id}')" class="w-full bg-medical-accent hover:brightness-95 text-white font-semibold text-sm py-2.5 rounded-xl transition flex items-center justify-center gap-2"><i class="fa-solid fa-diamond-turn-right"></i> Cómo llegar</button>` : ''}
+        </div>` : ''}
+        <div>
+          <h4 class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Especialidades</h4>
+          <div class="flex flex-wrap gap-1">${(c.specialties || []).map(s => `<span class="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md border border-slate-200">${esc(s)}</span>`).join('') || '<span class="text-xs text-slate-400">Sin datos</span>'}</div>
+        </div>
+        <div>
+          <h4 class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Coberturas aceptadas</h4>
+          <div class="flex flex-wrap gap-1">${(c.coverage || []).map(s => `<span class="text-[11px] bg-brand-50 text-brand-800 px-2 py-0.5 rounded-md border border-brand-200">${esc(s === 'PUBLICO' ? 'Público / Sin cargo' : s)}</span>`).join('')}</div>
+        </div>
+        ${(c.requisitos && c.requisitos.length) ? `<div>
+          <h4 class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Requisitos</h4>
+          <ul class="space-y-1">${c.requisitos.map(r => `<li class="text-xs text-slate-700 bg-amber-50 border border-amber-200 rounded-lg p-2 flex gap-2"><i class="fa-solid fa-circle-check text-amber-600 mt-0.5"></i><span>${esc(r)}</span></li>`).join('')}</ul>
+        </div>` : ''}
+        ${c.notes ? `<p class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-lg p-2"><i class="fa-solid fa-lightbulb text-amber-500"></i> ${esc(c.notes)}</p>` : ''}
+        ${c.source ? `<p class="text-[10px] text-slate-400 flex items-start gap-1.5"><i class="fa-solid fa-circle-info mt-0.5"></i><span>Fuente: ${esc(c.source)}</span></p>` : ''}
+        ${reports.length ? `<div>
+          <h4 class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Últimos reportes de vecinos</h4>
+          <div class="space-y-1.5">${reports.map(r => `<div class="bg-slate-50 rounded-lg p-2 border border-slate-200 text-[11px]"><div class="flex justify-between text-slate-500 font-semibold mb-0.5"><span><i class="fa-solid fa-user-circle"></i> ${esc(r.author)}</span><span>${timeAgo(r.time)}</span></div><p class="text-slate-700">⏱️ ${esc(r.wait)}${r.text ? ' · ' + esc(r.text) : ''}</p></div>`).join('')}</div>
+        </div>` : ''}
+        <div class="flex gap-2 pt-1">
+          <button onclick="toggleFav('${c.id}'); openCenterModal('${c.id}');" class="flex-1 ${fav ? 'bg-brand-50 text-brand-700 border border-brand-200' : 'bg-slate-100 text-slate-700'} font-medium text-xs py-2.5 rounded-xl transition">
+            <i class="fa-${fav ? 'solid' : 'regular'} fa-bookmark"></i> ${fav ? 'Guardado' : 'Guardar'}
+          </button>
+          <button onclick="openStatusReportModal('${esc(c.name)}', '${c.id}')" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-medium text-xs py-2.5 rounded-xl transition">
+            <i class="fa-solid fa-plus-circle"></i> Reportar estado
+          </button>
+          <button onclick="shareCenter('${c.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs px-3 py-2.5 rounded-xl transition" aria-label="Compartir"><i class="fa-solid fa-share-nodes"></i></button>
+        </div>
+      </div>`;
+    openModal('modal-center');
+  }
+
+  function openAddModal() { document.getElementById('addCenterForm').reset(); openModal('modal-add'); }
+  function openAddDocModal() { document.getElementById('docForm').reset(); openModal('modal-doc'); }
+  function openStatusReportModal(name, id) {
+    const f = document.getElementById('reportForm');
+    f.reset();
+    f.centerId.value = id;
+    document.getElementById('reportCenterName').innerHTML = `<i class="fa-solid fa-hospital text-brand-600"></i> ${esc(name)}`;
+    openModal('modal-report');
+  }
+
+  // --- Emergencias ---
+  function openEmergencyModal() {
+    document.getElementById('emergencyList').innerHTML = EMERGENCY.map(e => `
+      <a href="tel:${e.num}" class="flex items-center gap-3 p-3 rounded-xl ${e.card} border transition active:scale-[.99]">
+        <div class="w-10 h-10 rounded-xl bg-white/70 ${e.ic} flex items-center justify-center flex-shrink-0"><i class="fa-solid ${e.icon}"></i></div>
+        <div class="flex-1 min-w-0">
+          <p class="text-base font-extrabold ${e.numCls} leading-none">${e.num}</p>
+          <p class="text-[11px] ${e.lbl} mt-0.5">${e.label}</p>
+        </div>
+        <i class="fa-solid fa-phone ${e.ic}"></i>
+      </a>`).join('');
+    openModal('modal-emergency');
+  }
+
+  // --- Farmacias de turno ---
+  function openPharmacyModal() {
+    document.getElementById('pharmacyList').innerHTML = PHARMACY_TURNO.map(z => `
+      <a href="${z.url}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 p-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition active:scale-[.99]">
+        <div class="w-10 h-10 rounded-xl bg-white/70 text-indigo-600 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-prescription-bottle-medical"></i></div>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-bold text-indigo-900">${esc(z.zone)}</p>
+          <p class="text-[11px] text-indigo-700 truncate">${esc(z.detail)}</p>
+          <p class="text-[10px] text-indigo-500">Fuente: ${esc(z.source)}</p>
+        </div>
+        <i class="fa-solid fa-arrow-up-right-from-square text-indigo-500"></i>
+      </a>`).join('');
+    openModal('modal-pharmacy');
+  }
+  function openPharmacyNear() {
+    showToast('Abriendo Google Maps…', 'info');
+    window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('farmacia de turno'), '_blank', 'noopener,noreferrer');
+  }
+
+  // --- Acerca de ---
+  function openAboutModal() { openModal('modal-about'); }
+
+  // --- Bienvenida (primer uso) ---
+  function openWelcome() { openModal('modal-welcome'); }
+  function closeWelcome() {
+    state.onboarded = true;
+    STORE.set(K.onboarded, true);
+    closeModal('modal-welcome');
+  }
+
+  // --- Compartir ---
+  // Copia al portapapeles con fallback para navegadores sin navigator.clipboard (o sin HTTPS).
+  async function copyToClipboard(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+    } catch (e) { /* seguimos con el fallback */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  async function shareCenter(id) {
+    const c = findAllCenter(id);
+    if (!c) return;
+    const partes = [c.name, c.address || c.zone];
+    if (c.phone) partes.push('Tel: ' + c.phone);
+    partes.push('— Visto en PuntoSalud, guía de salud de AMBA y PBA');
+    const text = partes.join('\n');
+    try {
+      if (navigator.share) { await navigator.share({ title: c.name, text }); }
+      else {
+        const ok = await copyToClipboard(text);
+        showToast(ok ? 'Ficha copiada al portapapeles' : 'No se pudo copiar automáticamente', ok ? 'success' : 'error');
+      }
+    } catch (e) { /* el usuario canceló */ }
+  }
+  async function shareApp() {
+    const text = 'PuntoSalud · guía de salud de AMBA y Provincia de Buenos Aires: hospitales, guardias 24hs, CAPS, privados y laboratorios.';
+    try {
+      if (navigator.share) { await navigator.share({ title: 'PuntoSalud', text }); }
+      else {
+        const ok = await copyToClipboard(text + ' ' + location.href);
+        showToast(ok ? 'Enlace copiado al portapapeles' : 'No se pudo copiar automáticamente', ok ? 'success' : 'error');
+      }
+    } catch (e) { /* cancelado */ }
+  }
+
+  // --- Exportar / Importar ---
+  function exportData() {
+    const data = {
+      app: 'PuntoSalud', v: 1, exportedAt: new Date().toISOString(),
+      favs: state.favs, docs: state.docs, reports: state.reports, added: state.added, profile: state.profile, senior: state.senior
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'puntosalud-datos.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    showToast('Datos exportados', 'success');
+  }
+  function handleImport(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const d = JSON.parse(reader.result);
+        if (d.favs) state.favs = d.favs;
+        if (d.docs) state.docs = d.docs;
+        if (d.reports) state.reports = d.reports;
+        if (d.added) state.added = d.added;
+        if (d.profile) state.profile = Object.assign({}, DEFAULT_PROFILE, d.profile);
+        if (typeof d.senior === 'boolean') { state.senior = d.senior; applySenior(state.senior); }
+        STORE.set(K.favs, state.favs); STORE.set(K.docs, state.docs);
+        STORE.set(K.reports, state.reports); STORE.set(K.added, state.added);
+        STORE.set(K.profile, state.profile);
+        renderAll();
+        showToast('Datos importados correctamente', 'success');
+      } catch (e) { showToast('El archivo no es válido', 'error'); }
+    };
+    reader.readAsText(file);
+    ev.target.value = '';
+  }
+
+  // --- Imprimir carnet ---
+  function printCarnet() {
+    document.body.classList.add('print-carnet');
+    window.print();
+    setTimeout(() => document.body.classList.remove('print-carnet'), 800);
+  }
+
+  // --- Instalar como app (PWA) ---
+  let deferredInstall = null;
+  function isIos() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+  function isStandalone() { return window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches); }
+  // Muestra/oculta el botón de instalar alternando 'hidden' y 'flex' (evita clases de display en conflicto).
+  function setInstallBtn(show, html) {
+    const b = document.getElementById('installBtn');
+    if (!b) return;
+    b.classList.toggle('hidden', !show);
+    b.classList.toggle('flex', show);
+    if (html) b.innerHTML = html;
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstall = e;
+    setInstallBtn(true);
+  });
+  async function installApp() {
+    // iOS Safari no soporta beforeinstallprompt: guiamos la instalación manual.
+    if (isIos() && !isStandalone()) {
+      showToast('En Safari: tocá Compartir (⬆) y elegí "Añadir a pantalla de inicio"', 'info');
+      return;
+    }
+    if (!deferredInstall) { showToast('Tu navegador no permite instalarla ahora', 'info'); return; }
+    deferredInstall.prompt();
+    const { outcome } = await deferredInstall.userChoice;
+    if (outcome === 'accepted') showToast('¡App instalada! Ya está en tu dispositivo', 'success');
+    deferredInstall = null;
+    setInstallBtn(false);
+  }
+  // En iOS mostramos el botón con guía propia (si no está ya instalada).
+  function setupIosInstall() {
+    if (!isIos() || isStandalone()) return;
+    setInstallBtn(true, '<i class="fa-solid fa-arrow-up-from-bracket"></i> Añadir a la pantalla de inicio');
+  }
+
+  // --- Guardar datos ---
+  function saveNewCenter(e) {
+    e.preventDefault();
+    const f = e.target;
+    const center = {
+      id: 'u-' + Date.now(),
+      name: f.name.value.trim(),
+      type: f.type.value,
+      zone: f.zone.value.trim(),
+      address: f.address.value.trim(),
+      phone: f.phone.value.trim(),
+      guardia: false, guardia24: false, waitLevel: 'baja',
+      coverage: ['PUBLICO'],
+      specialties: ['Consulta general'],
+      requisitos: ['Verificar requisitos en el lugar'],
+      hours: 'Consultar horarios',
+      notes: 'Centro cargado por el usuario.'
+    };
+    state.added.unshift(center);
+    STORE.set(K.added, state.added);
+    renderAll();
+    closeModal('modal-add');
+    switchTab('buscar');
+    showToast('Centro agregado correctamente', 'success');
+  }
+
+  function saveReport(e) {
+    e.preventDefault();
+    const f = e.target;
+    const id = f.centerId.value;
+    if (!state.reports[id]) state.reports[id] = [];
+    state.reports[id].unshift({ author: 'Vos', wait: f.wait.value, text: f.text.value.trim(), time: Date.now() });
+    STORE.set(K.reports, state.reports);
+    renderGuardias();
+    closeModal('modal-report');
+    showToast('¡Gracias! Tu reporte fue enviado', 'success');
+  }
+
+  function saveDoc(e) {
+    e.preventDefault();
+    const f = e.target;
+    state.docs.push({ id: 'd-' + Date.now(), title: f.title.value.trim(), detail: f.detail.value.trim(), due: f.due.value || '' });
+    STORE.set(K.docs, state.docs);
+    renderCarpeta();
+    closeModal('modal-doc');
+    showToast('Trámite guardado', 'success');
+  }
+
+  function removeDoc(id) {
+    state.docs = state.docs.filter(d => d.id !== id);
+    STORE.set(K.docs, state.docs);
+    renderCarpeta();
+    showToast('Trámite eliminado', 'info');
+  }
+
+  function saveProfile(e) {
+    e.preventDefault();
+    const f = e.target;
+    state.profile = { name: f.name.value.trim(), dni: f.dni.value.trim(), blood: f.blood.value.trim(), coverage: f.coverage.value.trim(), affiliate: f.affiliate.value.trim(), emergency: f.emergency.value.trim() };
+    STORE.set(K.profile, state.profile);
+    renderPerfil();
+    showToast('Datos guardados', 'success');
+  }
+
+  // --- Modo 60+ ---
+  function applySenior(on) {
+    document.documentElement.classList.toggle('senior-mode', on);
+    const btn = document.getElementById('headerSeniorBtn');
+    btn.setAttribute('aria-pressed', String(on));
+    btn.textContent = on ? 'A+ ✓' : 'A+';
+    const toggle = document.getElementById('seniorToggle');
+    if (toggle) toggle.checked = on;
+  }
+  function toggleSeniorMode() {
+    state.senior = !state.senior;
+    STORE.set(K.senior, state.senior);
+    applySenior(state.senior);
+    showToast(state.senior ? 'Letra grande activada' : 'Letra grande desactivada', 'info');
+  }
+
+  // --- Tema (claro / oscuro / sistema) ---
+  function isSystemDark() { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); }
+  function applyTheme() {
+    const dark = state.theme === 'dark' || (state.theme === 'system' && isSystemDark());
+    document.documentElement.classList.toggle('dark', dark);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#0f172a' : '#047857');
+    updateThemeUI();
+  }
+  function updateThemeUI() {
+    document.querySelectorAll('[data-theme-opt]').forEach(b => {
+      const on = b.getAttribute('data-theme-opt') === state.theme;
+      b.setAttribute('aria-pressed', String(on));
+      b.classList.toggle('bg-brand-600', on);
+      b.classList.toggle('text-white', on);
+      b.classList.toggle('border-brand-600', on);
+      b.classList.toggle('bg-white', !on);
+      b.classList.toggle('text-slate-700', !on);
+      b.classList.toggle('border-slate-300', !on);
+      b.classList.toggle('hover:border-slate-500', !on);
+    });
+  }
+  function setTheme(mode) {
+    state.theme = mode;
+    STORE.set(K.theme, mode);
+    applyTheme();
+    const labels = { light: 'Tema claro', dark: 'Tema oscuro', system: 'Tema automático (según el sistema)' };
+    showToast(labels[mode] || 'Tema actualizado', 'info');
+  }
+
+  // --- Reset ---
+  function resetAllData() {
+    if (!confirm('¿Borrar todos tus datos guardados (carpeta, favoritos, perfil, reportes)?')) return;
+    Object.values(K).forEach(k => k !== K.senior && STORE.del(k));
+    location.reload();
+  }
+
+  /* ============ INICIALIZACIÓN ============ */
+  document.addEventListener('DOMContentLoaded', () => {
+    applySenior(state.senior);
+    applyTheme();
+    renderAll();
+    switchTab('inicio');
+
+    // Setear el orden guardado en el selector (si era "cerca" sin ubicación, volver a guardia)
+    if (state.sort === 'cerca' && !state.geo) { state.sort = 'guardia'; STORE.set(K.sort, 'guardia'); }
+    const sortSel = document.getElementById('sortSelect');
+    if (sortSel) sortSel.value = state.sort;
+
+    // Bienvenida en el primer uso
+    if (!state.onboarded) setTimeout(openWelcome, 400);
+
+    // Cerrar modales (backdrop y ESC) y atrapar el foco dentro del modal abierto
+    document.querySelectorAll('.modal').forEach(m => {
+      m.setAttribute('aria-hidden', 'true');
+      m.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', () => closeModal(m.id)));
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') document.querySelectorAll('.modal.is-open').forEach(m => closeModal(m.id));
+      else trapFocus(e);
+    });
+
+    // Seguir el tema del sistema cuando el modo es "Auto"
+    if (window.matchMedia) {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      const onChange = () => { if (state.theme === 'system') applyTheme(); };
+      if (mq.addEventListener) mq.addEventListener('change', onChange);
+      else if (mq.addListener) mq.addListener(onChange);
+    }
+
+    // PWA: registrar el service worker para uso sin conexión
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => { /* sin offline */ });
+      });
+    }
+
+    // Instalación en iOS: mostrar botón con guía propia (Safari no dispara beforeinstallprompt)
+    setupIosInstall();
+
+    // Aviso: ubicación, compartir e instalación requieren un contexto seguro (HTTPS)
+    if (location.protocol === 'http:' && !window.isSecureContext) {
+      setTimeout(() => showToast('Abrí la app por HTTPS para usar ubicación, compartir e instalar', 'warn'), 1400);
+    }
+  });
+  </script>
+</body>
+</html>
