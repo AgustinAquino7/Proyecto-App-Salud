@@ -783,6 +783,7 @@
         <div class="overflow-y-auto no-scrollbar p-4 space-y-3 text-xs text-slate-600 leading-relaxed">
           <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-indigo-900">
             <p class="font-bold"><i class="fa-solid fa-clock"></i> Los turnos rotan de 8:30 a 8:30 hs</p>
+            <p id="pharmacyTurnoNow" class="mt-1 font-semibold"></p>
             <p class="mt-1">En CABA y en cada partido, la farmacia de guardia cambia todos los días. Elegí tu zona para ver el listado oficial de hoy.</p>
           </div>
           <div id="pharmacyList" class="space-y-2"></div>
@@ -2053,6 +2054,58 @@
     if (h < 24) return `hace ${h} h`;
     return `hace ${Math.round(h / 24)} d`;
   }
+  // --- Saludo según la hora local (se actualiza en vivo) ---
+  function updateGreeting() {
+    const el = document.getElementById('homeGreeting');
+    if (!el) return;
+    const h = new Date().getHours();
+    const saludo = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+    const first = (state.profile.name || '').trim().split(' ')[0];
+    el.textContent = `${saludo}${first ? ', ' + first : ''} 👋`;
+  }
+  function toMinutes(t) { const [h, m] = String(t).split(':'); return parseInt(h, 10) * 60 + (parseInt(m, 10) || 0); }
+  // Interpreta el campo `hours` (texto libre) y devuelve reglas {days, from, to}.
+  // Conservador: solo acepta segmentos que empiezan con el día y contienen un rango horario.
+  function parseSchedule(str) {
+    const out = [];
+    if (!str) return out;
+    String(str).split('·').forEach(seg => {
+      const s = seg.trim().toLowerCase();
+      let days = null;
+      if (/^(l\s*a\s*v|lunes a viernes)\b/.test(s)) days = [1, 2, 3, 4, 5];
+      else if (/^(l\s*a\s*s|lunes a s[áa]bado)\b/.test(s)) days = [1, 2, 3, 4, 5, 6];
+      else if (/^todos los d[íi]as\b/.test(s)) days = [0, 1, 2, 3, 4, 5, 6];
+      else if (/^s[áa]b/.test(s)) days = [6];
+      else if (/^dom/.test(s)) days = [0];
+      else if (/^lunes\b/.test(s)) days = [1];
+      if (!days) return;
+      const tm = s.match(/(\d{1,2}(?::\d{2})?)\s*(?:hs\.?|h)?\s*(?:a|hasta|–|-)\s*(\d{1,2}(?::\d{2})?)/);
+      if (!tm) return;
+      out.push({ days, from: toMinutes(tm[1]), to: toMinutes(tm[2]) });
+    });
+    return out;
+  }
+  // Devuelve {open, label} o null si no se puede determinar con confianza.
+  function openState(c) {
+    if (c.guardia24) return { open: true, label: 'Abierto 24hs' };
+    const rules = parseSchedule(c.hours);
+    if (!rules.length) return null;
+    const now = new Date();
+    const day = now.getDay();
+    const mins = now.getHours() * 60 + now.getMinutes();
+    const open = rules.some(r => r.days.includes(day) && mins >= r.from && mins < r.to);
+    return { open, label: open ? 'Abierto ahora' : 'Cerrado ahora' };
+  }
+  // Chip HTML de estado (vacío si no se puede determinar).
+  function openBadge(c) {
+    const st = openState(c);
+    if (!st) return '';
+    const cls = st.open
+      ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+      : 'bg-slate-100 text-slate-500 border-slate-200';
+    const dot = st.open ? 'bg-emerald-500' : 'bg-slate-400';
+    return `<span class="inline-flex items-center gap-1 text-[10px] font-bold ${cls} border px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full ${dot}"></span>${st.label}</span>`;
+  }
   function highlight(str, q) {
     const safe = esc(str);
     if (!q) return safe;
@@ -2133,6 +2186,7 @@
         </div>
         <div class="flex items-center gap-2 text-[11px] flex-wrap">
           <span class="text-slate-400 font-semibold"><i class="fa-solid fa-map-pin"></i> ${esc(c.zone)}</span>
+          ${openBadge(c)}
           ${dist !== null ? `<span class="inline-flex items-center gap-1 font-bold bg-sky-100 text-sky-700 px-2 py-0.5 rounded-full"><i class="fa-solid fa-location-crosshairs"></i>${fmtDistance(dist)}</span>` : ''}
           ${w ? `<span class="inline-flex items-center gap-1 font-bold ${w.cls} px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full ${w.dot}"></span>${w.label}</span>` : ''}
         </div>
@@ -2338,11 +2392,8 @@
   }
 
   function renderInicio() {
-    // Saludo según la hora y el nombre del perfil
-    const h = new Date().getHours();
-    const saludo = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
-    const first = (state.profile.name || '').trim().split(' ')[0];
-    document.getElementById('homeGreeting').textContent = `${saludo}${first ? ', ' + first : ''} 👋`;
+    // Saludo según la hora local y el nombre del perfil
+    updateGreeting();
 
     // Números de emergencia (accesos directos)
     document.getElementById('emergencyQuick').innerHTML = EMERGENCY.map(e => `
@@ -2574,6 +2625,7 @@
     const t = TYPE_META[c.type] || TYPE_META.CAPS;
     const fav = state.favs.includes(c.id);
     const reports = (state.reports[c.id] || []).slice(0, 4);
+    const osBadge = openBadge(c);
     document.getElementById('modalCenterBody').innerHTML = `
       <div class="px-4 py-3 border-b border-slate-100 flex items-start justify-between gap-3 sticky top-0 bg-white z-10">
         <div class="min-w-0">
@@ -2586,7 +2638,7 @@
       <div class="p-4 space-y-3.5">
         <div class="grid grid-cols-2 gap-2 text-xs">
           <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200"><p class="text-[10px] text-slate-400 font-semibold uppercase">Zona</p><p class="font-semibold text-slate-800">${esc(c.zone)}</p></div>
-          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200"><p class="text-[10px] text-slate-400 font-semibold uppercase">Horario</p><p class="font-semibold text-slate-800">${esc(c.hours || '—')}</p></div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200"><p class="text-[10px] text-slate-400 font-semibold uppercase">Horario</p><p class="font-semibold text-slate-800">${esc(c.hours || '—')}</p>${osBadge ? `<div class="mt-1.5">${osBadge}</div>` : ''}</div>
         </div>
         ${(c.phone || c.address || c.zone) ? `<div class="grid ${(c.phone && (c.address || c.zone)) ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
           ${c.phone ? `<button onclick="handleCallCenter('${esc(c.phone)}', '${esc(c.name)}')" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm py-2.5 rounded-xl transition flex items-center justify-center gap-2"><i class="fa-solid fa-phone"></i> Llamar</button>` : ''}
@@ -2649,6 +2701,11 @@
 
   // --- Farmacias de turno ---
   function openPharmacyModal() {
+    // Turno vigente: rota todos los días de 8:30 a 8:30 (hora local).
+    const now = new Date();
+    const before830 = now.getHours() * 60 + now.getMinutes() < 510;
+    const tEl = document.getElementById('pharmacyTurnoNow');
+    if (tEl) tEl.textContent = `Turno vigente hasta ${before830 ? 'hoy' : 'mañana'} 8:30 hs`;
     document.getElementById('pharmacyList').innerHTML = PHARMACY_TURNO.map(z => `
       <a href="${z.url}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 p-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition active:scale-[.99]">
         <div class="w-10 h-10 rounded-xl bg-white/70 text-indigo-600 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-prescription-bottle-medical"></i></div>
@@ -2929,6 +2986,11 @@
     applyTheme();
     renderAll();
     switchTab('inicio');
+
+    // Saludo según hora local: se actualiza solo y al volver a la pestaña
+    updateGreeting();
+    setInterval(updateGreeting, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) updateGreeting(); });
 
     // Setear el orden guardado en el selector (si era "cerca" sin ubicación, volver a guardia)
     if (state.sort === 'cerca' && !state.geo) { state.sort = 'guardia'; STORE.set(K.sort, 'guardia'); }

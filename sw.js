@@ -1,6 +1,6 @@
 // PuntoSalud · Service Worker (versión demo, offline-first)
 // Estrategia: red-primero para el documento, caché-primero para el resto.
-const CACHE = 'puntosalud-v8';
+const CACHE = 'puntosalud-v10';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './assets/tailwind.css', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-512-maskable.png'];
 
 self.addEventListener('install', (event) => {
